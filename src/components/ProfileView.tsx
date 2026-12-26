@@ -58,7 +58,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onLogout,
   onImportBackup,
 }) => {
-  const totalValue = bottles.reduce((sum, b) => sum + (b.price || 0), 0);
+  const distinctRegions = new Set(bottles.map(b => b.region?.trim()).filter(Boolean)).size;
   const distinctCountries = new Set(bottles.map(b => b.country?.trim()).filter(Boolean)).size;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -246,9 +246,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-l border-[#E5E2DC] bg-white">
         {[
           { label: 'Total Bottles', value: bottles.length.toString(), color: '#8F1D2C' },
-          { label: 'Estimated Value', value: `฿${totalValue.toLocaleString()}`, color: '#C4A23E' },
+          { label: 'Grape Guides', value: grapes.length.toString(), color: '#C4A23E' },
+          { label: 'Regions', value: distinctRegions.toString(), color: '#D97828' },
           { label: 'Countries', value: distinctCountries.toString(), color: '#5FA8AC' },
-          { label: 'Grape Guides', value: grapes.length.toString(), color: '#D97828' },
         ].map((stat) => (
           <div
             key={stat.label}
