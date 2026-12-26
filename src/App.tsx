@@ -1422,10 +1422,10 @@ const WineForm = ({ bottle, grapes, onSave, onClose }: WineFormProps) => {
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'spring', damping: 28, stiffness: 250 }}
-      className="fixed inset-y-0 right-0 w-full max-w-lg bg-white z-[60] overflow-y-auto border-l border-[#E5E2DC] text-[#191919] pointer-events-auto"
+      className="fixed inset-y-0 right-0 w-full max-w-lg bg-white z-[100] overflow-y-auto overscroll-contain border-l border-[#E5E2DC] text-[#191919] pointer-events-auto pb-[env(safe-area-inset-bottom)]"
     >
       <div className="h-[4px] w-full bg-[#C11D38] sticky top-0 z-10" />
-      <div className="p-6 sm:p-8 md:p-9">
+      <div className="p-6 sm:p-8 md:p-9 pt-[max(1.5rem,env(safe-area-inset-top))]">
         <div className="flex justify-between items-start mb-7 border-b border-[#191919] pb-4 gap-4">
           <div className="flex-1">
             <p className="text-[10px] uppercase tracking-[0.14em] font-bold text-[#C11D38] mb-1">
@@ -1758,10 +1758,10 @@ const WineForm = ({ bottle, grapes, onSave, onClose }: WineFormProps) => {
               <label className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#191919]">Or Paste Image URL</label>
               <input
                 type="text"
-                value={formData.imageUrl}
+                value={(formData.imageUrl || '').startsWith('data:') ? '' : (formData.imageUrl || '')}
                 onChange={e => setFormData({ ...formData, imageUrl: e.target.value })}
                 className="w-full bg-white border border-[#E5E2DC] rounded-[2px] px-3.5 py-2.5 text-[#191919] text-xs font-mono focus:outline-none focus:border-[#191919]"
-                placeholder="https://..."
+                placeholder={(formData.imageUrl || '').startsWith('data:') ? 'Uploaded photo attached — paste URL to replace' : 'https://...'}
               />
             </div>
 
@@ -1792,10 +1792,10 @@ const WineForm = ({ bottle, grapes, onSave, onClose }: WineFormProps) => {
                   </button>
                 </div>
                 <textarea
-                  rows={3}
+                  rows={5}
                   value={formData.tastingNotes}
                   onChange={e => setFormData({ ...formData, tastingNotes: e.target.value })}
-                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm text-[#191919] focus:outline-none focus:border-[#191919]"
+                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm leading-relaxed text-[#191919] focus:outline-none focus:border-[#191919] resize-y"
                   placeholder="Primary sensory, aromatic, and palate impressions..."
                 />
                 {refineError && (
@@ -1808,10 +1808,10 @@ const WineForm = ({ bottle, grapes, onSave, onClose }: WineFormProps) => {
                   Wine Making Philosophy
                 </label>
                 <textarea
-                  rows={2}
+                  rows={4}
                   value={formData.winemakingPhilosophy}
                   onChange={e => setFormData({ ...formData, winemakingPhilosophy: e.target.value })}
-                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm text-[#191919] focus:outline-none focus:border-[#191919]"
+                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm leading-relaxed text-[#191919] focus:outline-none focus:border-[#191919] resize-y"
                   placeholder="Fermentation method, oak aging, minimal intervention, wild yeast, sulfur..."
                 />
               </div>
@@ -1821,10 +1821,10 @@ const WineForm = ({ bottle, grapes, onSave, onClose }: WineFormProps) => {
                   Viticulture &amp; Vineyard
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={formData.viticulture}
                   onChange={e => setFormData({ ...formData, viticulture: e.target.value })}
-                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm text-[#191919] focus:outline-none focus:border-[#191919]"
+                  className="w-full bg-white border border-[#E5E2DC] rounded-[2px] p-3 text-sm leading-relaxed text-[#191919] focus:outline-none focus:border-[#191919] resize-y"
                   placeholder="Farming practices, soil type, vine age, elevation, organic/biodynamic..."
                 />
               </div>
@@ -3734,7 +3734,7 @@ export default function App() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsFormOpen(false)}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 pointer-events-auto"
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[90] pointer-events-auto"
             />
             <WineForm
               bottle={editingBottle}
