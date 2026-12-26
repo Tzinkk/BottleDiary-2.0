@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Globe, FlaskConical, Sparkles, Search, Plus, Check, X, Sparkle, ArrowRight, BarChart3, RefreshCw } from 'lucide-react';
+import { Globe, FlaskConical, Sparkles, Search, Plus, Check, X, ArrowRight } from 'lucide-react';
 import { WineBottle, GrapeVariety, QuizQuestion } from '../types';
 import { WorldMap } from './WorldMap';
 
@@ -72,189 +72,160 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     });
   }, [filteredGrapes, grapeTypeFilter]);
 
+  const tabs = [
+    { id: 'map' as const, label: 'World Map', icon: Globe },
+    { id: 'grapes' as const, label: 'Grape Guides', icon: FlaskConical },
+    { id: 'tutor' as const, label: 'AI Wine Tutor', icon: Sparkles },
+  ];
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      {/* Sub-navigation bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EBE7DF]">
-        <div>
-          <span className="text-[10px] uppercase tracking-widest font-bold bg-[#722F37]/10 text-[#722F37] border border-[#722F37]/20 px-3 py-1 rounded-full inline-block mb-1">
-            Wine Discovery & Academics
-          </span>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 tracking-tight">
-            Explore & Learn
+      {/* Editorial Hero Banner */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 border border-[#E5E2DC] bg-[#F8F6F2] overflow-hidden">
+        <div className="lg:col-span-6 p-6 sm:p-8 md:p-10 flex flex-col justify-center space-y-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#C11D38]">
+            Wine Discovery &amp; Guides
+          </p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-[#191919] tracking-tight leading-[1.08]">
+            Explore by Region, Grape &amp; Taste
           </h1>
+          <p className="text-sm text-[#6B6560] max-w-md leading-relaxed">
+            Browse your cellar on a global atlas, compare structural grape profiles, or sharpen your palate with the AI Wine Tutor.
+          </p>
         </div>
+        <div className="lg:col-span-6 relative min-h-[200px] sm:min-h-[240px] lg:min-h-[260px] bg-[#EFECE6] overflow-hidden">
+          <img
+            src="/src/assets/images/wine_spectrum_flatlay_1798297498047.jpg"
+            alt="Overhead spectrum of red, white, rosé, and orange wines in crystal glasses"
+            className="w-full h-full object-cover"
+            referrerPolicy="no-referrer"
+          />
+        </div>
+      </section>
 
-        {/* 3 Pills for Sub-tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-white border border-[#EBE7DF] rounded-2xl shadow-sm self-start sm:self-auto">
-          <button
-            onClick={() => onSubTabChange('map')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all cursor-pointer ${
-              activeSubTab === 'map'
-                ? 'bg-[#722F37] text-white shadow-sm font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-            }`}
-          >
-            <Globe size={14} />
-            <span>World Map</span>
-          </button>
-          <button
-            onClick={() => onSubTabChange('grapes')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all cursor-pointer ${
-              activeSubTab === 'grapes'
-                ? 'bg-[#722F37] text-white shadow-sm font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-            }`}
-          >
-            <FlaskConical size={14} />
-            <span>Grape Varieties</span>
-          </button>
-          <button
-            onClick={() => onSubTabChange('tutor')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all cursor-pointer ${
-              activeSubTab === 'tutor'
-                ? 'bg-[#722F37] text-white shadow-sm font-bold'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-            }`}
-          >
-            <Sparkles size={14} />
-            <span>AI Wine Tutor</span>
-          </button>
-        </div>
+      {/* Underline Sub-Navigation Tabs */}
+      <div className="flex items-center gap-6 sm:gap-8 border-b border-[#E5E2DC] overflow-x-auto scroll-hide">
+        {tabs.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeSubTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onSubTabChange(tab.id)}
+              className={`relative py-3.5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] whitespace-nowrap transition-colors cursor-pointer ${
+                isActive ? 'text-[#191919]' : 'text-[#6B6560] hover:text-[#191919]'
+              }`}
+            >
+              <Icon size={15} strokeWidth={isActive ? 2.2 : 1.7} className={isActive ? 'text-[#C11D38]' : ''} />
+              <span>{tab.label}</span>
+              {isActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C11D38]" aria-hidden="true" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* SubTab 1: World Map */}
       {activeSubTab === 'map' && (
-        <div className="space-y-6">
-          <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 shadow-sm">
-            <h3 className="text-xl font-serif font-bold text-stone-900 mb-1">Interactive World Provenance</h3>
-            <p className="text-xs text-stone-500 mb-4">
-              Explore the geographic origins of your private collection on our real-time world cartography.
-            </p>
-            <WorldMap bottles={bottles} onSelectBottle={onSelectBottle} />
-          </div>
-        </div>
+        <WorldMap bottles={bottles} onSelectBottle={onSelectBottle} />
       )}
 
       {/* SubTab 2: Grape Varieties Encyclopedia */}
       {activeSubTab === 'grapes' && (
-        <div className="space-y-5">
-          {/* Category Filter Pills (ALL / RED / WHITE) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 md:p-3.5 rounded-2xl border border-[#EBE7DF] shadow-xs">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scroll-hide">
-              <button
-                type="button"
-                onClick={() => setGrapeTypeFilter('ALL')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs uppercase tracking-wider font-bold transition-all cursor-pointer whitespace-nowrap border shrink-0 ${
-                  grapeTypeFilter === 'ALL'
-                    ? 'bg-[#722F37] text-white border-[#722F37] shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-700 border-[#E5E0D8] hover:bg-[#F2EFE9]'
-                }`}
-              >
-                <span>ALL</span>
-                <span className={`px-2 py-0.5 text-[10px] rounded-full font-mono ${
-                  grapeTypeFilter === 'ALL' ? 'bg-white/20 text-white' : 'bg-stone-200 text-stone-700'
-                }`}>
-                  {totalGrapesCount}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGrapeTypeFilter('Red')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs uppercase tracking-wider font-bold transition-all cursor-pointer whitespace-nowrap border shrink-0 ${
-                  grapeTypeFilter === 'Red'
-                    ? 'bg-[#800020] text-white border-[#800020] shadow-xs'
-                    : 'bg-[#FDF2F4] text-[#800020] border-[#F5C2CB] hover:bg-[#FCE7EB]'
-                }`}
-              >
-                <span>🍷 RED GRAPES</span>
-                <span className={`px-2 py-0.5 text-[10px] rounded-full font-mono ${
-                  grapeTypeFilter === 'Red' ? 'bg-white/20 text-white' : 'bg-[#F5C2CB] text-[#800020]'
-                }`}>
-                  {redGrapesCount}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setGrapeTypeFilter('White')}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs uppercase tracking-wider font-bold transition-all cursor-pointer whitespace-nowrap border shrink-0 ${
-                  grapeTypeFilter === 'White'
-                    ? 'bg-[#CA8A04] text-white border-[#CA8A04] shadow-xs'
-                    : 'bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A] hover:bg-[#FEF9C3]'
-                }`}
-              >
-                <span>🥂 WHITE GRAPES</span>
-                <span className={`px-2 py-0.5 text-[10px] rounded-full font-mono ${
-                  grapeTypeFilter === 'White' ? 'bg-white/20 text-white' : 'bg-[#FEF08A] text-[#854D0E]'
-                }`}>
-                  {whiteGrapesCount}
-                </span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
-              <span className="text-[11px] uppercase font-bold text-stone-400 font-mono tracking-wider">
-                {displayedGrapes.length} of {totalGrapesCount} Varietals
-              </span>
-            </div>
-          </div>
-
-          {/* Search Bar & Secondary Controls (Sort + Register) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            {/* Search */}
-            <div className="relative group flex-1 max-w-md">
-              <Search
-                size={15}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 group-focus-within:text-[#722F37] transition-colors"
-              />
-              <input
-                type="text"
-                placeholder="Search grape varieties, regions, flavors..."
-                value={grapeSearchQuery}
-                onChange={(e) => onGrapeSearchChange(e.target.value)}
-                className="w-full bg-white border border-[#EBE7DF] pl-9 pr-3 py-2.5 text-xs rounded-xl text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#722F37] transition-all shadow-xs"
-              />
-            </div>
-
-            <div className="flex items-center gap-2.5 shrink-0 justify-between sm:justify-end">
-              {/* Sort pills */}
-              <div className="flex items-center gap-1 p-1 bg-white border border-[#EBE7DF] rounded-xl shadow-xs">
-                {(['newest', 'name', 'type'] as const).map((opt) => (
+        <div className="space-y-6">
+          {/* Clean Filter & Toolbar Row */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#E5E2DC]">
+            {/* Type Filter Tabs */}
+            <div className="flex items-center gap-6 overflow-x-auto scroll-hide">
+              {[
+                { id: 'ALL' as const, label: 'All Varieties', count: totalGrapesCount, color: '#191919' },
+                { id: 'Red' as const, label: 'Red Grapes', count: redGrapesCount, color: '#8F1D2C' },
+                { id: 'White' as const, label: 'White Grapes', count: whiteGrapesCount, color: '#C4A23E' },
+              ].map((item) => {
+                const isActive = grapeTypeFilter === item.id;
+                return (
                   <button
-                    key={opt}
-                    onClick={() => onSortByGrapesChange(opt)}
-                    className={`px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider rounded-lg transition-all cursor-pointer ${
-                      sortByGrapes === opt
-                        ? 'bg-[#722F37] text-white shadow-xs font-bold'
-                        : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                    key={item.id}
+                    type="button"
+                    onClick={() => setGrapeTypeFilter(item.id)}
+                    className={`flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-[0.1em] whitespace-nowrap cursor-pointer border-b-2 transition-colors ${
+                      isActive
+                        ? 'text-[#191919] border-[#C11D38]'
+                        : 'text-[#6B6560] border-transparent hover:text-[#191919]'
                     }`}
                   >
-                    {opt === 'newest' ? 'Recent' : opt === 'type' ? 'Type' : 'A-Z'}
+                    {item.id !== 'ALL' && (
+                      <span
+                        className="w-2.5 h-2.5 rounded-[1px] shrink-0"
+                        style={{ backgroundColor: item.color }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>{item.label}</span>
+                    <span className="font-mono text-[11px] font-medium text-[#6B6560] tabular-nums">
+                      {item.count}
+                    </span>
                   </button>
-                ))}
+                );
+              })}
+            </div>
+
+            {/* Search, Sort & Add */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <div className="relative flex-1 sm:w-64">
+                <Search
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B6560]"
+                />
+                <input
+                  type="text"
+                  placeholder="Search grapes, regions, aromas..."
+                  value={grapeSearchQuery}
+                  onChange={(e) => onGrapeSearchChange(e.target.value)}
+                  className="w-full bg-white border border-[#E5E2DC] pl-9 pr-3 py-2 text-xs text-[#191919] placeholder:text-[#6B6560]/70 focus:outline-none focus:border-[#191919] rounded-[2px] transition-colors"
+                />
               </div>
 
-              <button
-                type="button"
-                onClick={onOpenAddGrape}
-                className="flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#722F37] hover:bg-[#5c242c] text-white rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shadow-xs active:scale-[0.98] cursor-pointer"
-              >
-                <Plus size={14} />
-                <span>Register Variety</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center border border-[#E5E2DC] bg-white rounded-[2px] divide-x divide-[#E5E2DC]">
+                  {(['newest', 'name', 'type'] as const).map((opt) => (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => onSortByGrapesChange(opt)}
+                      className={`px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer ${
+                        sortByGrapes === opt
+                          ? 'bg-[#191919] text-white'
+                          : 'text-[#6B6560] hover:text-[#191919]'
+                      }`}
+                    >
+                      {opt === 'newest' ? 'Recent' : opt === 'type' ? 'Color' : 'A–Z'}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onOpenAddGrape}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#C11D38] hover:bg-[#9E162D] text-white text-[11px] font-bold uppercase tracking-[0.08em] rounded-[2px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus size={14} strokeWidth={2.5} />
+                  <span>Add Grape</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Grapes Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {/* Grapes Poster Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {displayedGrapes.map((grape) => (
               <React.Fragment key={grape.id}>
                 {renderGrapeCard(grape)}
@@ -262,13 +233,13 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             ))}
 
             {displayedGrapes.length === 0 && (
-              <div className="col-span-full py-16 bg-white border border-dashed border-[#EBE7DF] rounded-3xl flex flex-col items-center justify-center text-center p-8 shadow-xs">
-                <FlaskConical size={36} className="text-stone-300 mb-3" />
-                <h4 className="font-serif text-lg font-bold text-stone-800">No Varieties Match Filter</h4>
-                <p className="text-xs text-stone-500 mt-1 max-w-sm">
-                  {grapeTypeFilter !== 'ALL' 
-                    ? `There are no ${grapeTypeFilter.toLowerCase()} grape varieties matching your search criteria.` 
-                    : 'Adjust your search or register a new grape variety to expand your encyclopedia.'}
+              <div className="col-span-full py-16 bg-[#F8F6F2] border border-[#E5E2DC] flex flex-col items-center justify-center text-center p-8">
+                <FlaskConical size={32} className="text-[#C8C2B8] mb-3" strokeWidth={1.3} />
+                <h4 className="font-serif text-xl font-bold text-[#191919]">No Grape Guides Found</h4>
+                <p className="text-sm text-[#6B6560] mt-1 max-w-sm">
+                  {grapeTypeFilter !== 'ALL'
+                    ? `No ${grapeTypeFilter.toLowerCase()} grape varieties match your current search.`
+                    : 'Adjust your search or add a new grape variety guide.'}
                 </p>
               </div>
             )}
@@ -278,66 +249,54 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
       {/* SubTab 3: AI Wine Tutor & Cellar Assistant */}
       {activeSubTab === 'tutor' && (
-        <div className="space-y-6 max-w-3xl mx-auto">
-          {/* Sommelier Cellar Chat Assistant Banner */}
-          <div className="p-6 md:p-7 bg-gradient-to-br from-[#722F37] via-[#5E1E26] to-[#401217] text-white rounded-3xl shadow-lg relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="space-y-2 relative z-10 max-w-lg">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase tracking-widest font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30">
-                  ✨ Live Cellar Intelligence
-                </span>
-                <span className="text-xs text-stone-300">• {bottles.length} Bottles in Reserve</span>
-              </div>
-              <h3 className="text-2xl font-serif font-bold text-white tracking-tight">
-                AI Sommelier Cellar Assistant
+        <div className="space-y-8 max-w-4xl mx-auto">
+          {/* Sommelier Consultation Band */}
+          <div className="p-6 sm:p-8 bg-[#191919] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#E08C9D]">
+                Private Cellar Consultation · {bottles.length} Bottles Indexed
+              </p>
+              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight">
+                AI Sommelier Assistant
               </h3>
-              <p className="text-xs text-stone-200 leading-relaxed">
-                Consult your private sommelier for customized dinner pairings, tasting orders, and recommendations directly matching the bottles in your cellar.
+              <p className="text-sm text-[#D1CCC2] leading-relaxed">
+                Ask for dinner pairings, serving order, or which bottle in your cellar is ready to open tonight.
               </p>
             </div>
 
-            <div className="relative z-10 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenSommelierChat}
-                className="w-full sm:w-auto px-5 py-3 bg-white hover:bg-amber-50 text-[#722F37] font-semibold text-xs tracking-wider uppercase rounded-2xl shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 group font-serif"
-              >
-                <Sparkles size={16} className="text-amber-600 group-hover:rotate-12 transition-transform" />
-                <span>Ask Sommelier</span>
-                <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-              </button>
-            </div>
-
-            <div className="absolute -right-8 -bottom-8 w-40 h-40 bg-white/5 rounded-full blur-2xl pointer-events-none" />
+            <button
+              type="button"
+              onClick={onOpenSommelierChat}
+              className="shrink-0 px-6 py-3 bg-[#C11D38] hover:bg-[#9E162D] text-white font-bold text-xs tracking-[0.1em] uppercase rounded-[2px] transition-colors cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <span>Ask Sommelier</span>
+              <ArrowRight size={14} />
+            </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-white border border-[#EBE7DF] rounded-2xl shadow-sm">
-            <div className="space-y-1">
-              <span className="text-[10px] uppercase tracking-widest font-bold text-[#722F37]">
-                Sommelier Knowledge Assessment
-              </span>
-              <h3 className="text-2xl font-serif font-bold text-stone-900">AI Wine Sommelier Quiz</h3>
-              <p className="text-xs text-stone-500">
-                Sharpen your wine tasting knowledge with dynamic, sommelier-curated questions.
+          {/* Quiz Header */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#191919] pb-4">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C11D38] mb-1">
+                Palate Training
+              </p>
+              <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#191919]">
+                Wine Knowledge Quiz
+              </h3>
+            </div>
+
+            <div className="text-left sm:text-right">
+              <p className="text-[10px] uppercase font-bold tracking-[0.12em] text-[#6B6560]">
+                Current Score
+              </p>
+              <p className="text-2xl font-serif font-bold text-[#191919] tabular-nums">
+                {totalQuizAnswered > 0 ? `${quizScore} / ${totalQuizAnswered}` : '0 / 0'}
               </p>
             </div>
-
-            {/* Score */}
-            <div className="px-5 py-3 bg-[#FAF8F5] border border-[#EBE7DF] rounded-xl flex items-center gap-3 shrink-0">
-              <div className="w-8 h-8 rounded-lg bg-[#722F37]/10 flex items-center justify-center text-[#722F37]">
-                <Sparkles size={16} />
-              </div>
-              <div>
-                <p className="text-[9px] uppercase font-bold text-stone-400">Score</p>
-                <p className="text-lg font-serif font-bold text-stone-900">
-                  {totalQuizAnswered > 0 ? `${quizScore} / ${totalQuizAnswered}` : '0 / 0'}
-                </p>
-              </div>
-            </div>
           </div>
 
-          {/* Quiz Container */}
-          <div className="p-6 md:p-8 bg-white border border-[#EBE7DF] rounded-2xl shadow-sm">
+          {/* Quiz Surface */}
+          <div className="p-6 sm:p-8 bg-white border border-[#E5E2DC]">
             <AnimatePresence mode="wait">
               {isQuizLoading ? (
                 <motion.div
@@ -347,9 +306,9 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   exit={{ opacity: 0 }}
                   className="py-16 flex flex-col items-center justify-center space-y-4"
                 >
-                  <div className="w-12 h-12 rounded-full border-2 border-[#722F37]/20 border-t-[#722F37] animate-spin" />
-                  <p className="text-xs uppercase tracking-wider text-stone-600 font-semibold">
-                    Consulting the Sommelier...
+                  <div className="w-10 h-10 border-2 border-[#E5E2DC] border-t-[#C11D38] rounded-full animate-spin" />
+                  <p className="text-xs uppercase tracking-[0.12em] text-[#6B6560] font-bold">
+                    Preparing next question...
                   </p>
                 </motion.div>
               ) : quizError ? (
@@ -360,10 +319,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                   exit={{ opacity: 0 }}
                   className="py-12 text-center space-y-4"
                 >
-                  <p className="text-rose-600 text-sm font-medium">{quizError}</p>
+                  <p className="text-[#C11D38] text-sm font-medium">{quizError}</p>
                   <button
+                    type="button"
                     onClick={onFetchNewQuiz}
-                    className="px-5 py-2.5 bg-[#722F37] text-white text-xs font-semibold uppercase tracking-wider rounded-xl shadow-sm cursor-pointer"
+                    className="px-5 py-2.5 bg-[#C11D38] hover:bg-[#9E162D] text-white text-xs font-bold uppercase tracking-[0.1em] rounded-[2px] cursor-pointer"
                   >
                     Try Again
                   </button>
@@ -371,48 +331,54 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               ) : quizQuestion ? (
                 <motion.div
                   key={quizQuestion.question}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
+                  exit={{ opacity: 0, y: -8 }}
                   className="space-y-6"
                 >
                   <div className="space-y-2">
-                    <span className="text-[10px] uppercase font-bold text-[#722F37] tracking-widest px-2.5 py-1 rounded-full bg-[#722F37]/10 inline-block">
-                      Question #{totalQuizAnswered + (isAnswerRevealed ? 0 : 1)}
-                    </span>
-                    <h4 className="text-xl md:text-2xl font-serif font-bold text-stone-900 leading-snug">
+                    <p className="text-[11px] font-mono uppercase font-semibold text-[#C11D38] tracking-[0.12em]">
+                      Question {String(totalQuizAnswered + (isAnswerRevealed ? 0 : 1)).padStart(2, '0')}
+                    </p>
+                    <h4 className="text-xl sm:text-2xl font-serif font-bold text-[#191919] leading-snug">
                       {quizQuestion.question}
                     </h4>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 pt-2">
+                  <div className="divide-y divide-[#E5E2DC] border-y border-[#E5E2DC]">
                     {quizQuestion.options.map((option, idx) => {
                       const isSelected = selectedAnswer === option;
                       const isCorrect = option === quizQuestion.correctAnswer;
 
-                      let style = 'bg-[#FAF8F5] border-[#EBE7DF] text-stone-800 hover:border-[#722F37]/40 hover:bg-stone-50';
+                      let rowClass = 'bg-white text-[#191919] hover:bg-[#F8F6F2]';
                       let icon = null;
 
                       if (isAnswerRevealed) {
                         if (isCorrect) {
-                          style = 'bg-emerald-50 border-emerald-300 text-emerald-900 font-bold';
-                          icon = <Check size={16} className="text-emerald-600" />;
+                          rowClass = 'bg-[#EFF5F1] text-[#1E4A2F] font-bold';
+                          icon = <Check size={16} className="text-[#316343] shrink-0" />;
                         } else if (isSelected) {
-                          style = 'bg-rose-50 border-rose-300 text-rose-900 font-bold';
-                          icon = <X size={16} className="text-rose-600" />;
+                          rowClass = 'bg-[#F8F1F2] text-[#8F1D2C] font-bold';
+                          icon = <X size={16} className="text-[#C11D38] shrink-0" />;
                         } else {
-                          style = 'bg-stone-50 border-stone-200 text-stone-400 opacity-60';
+                          rowClass = 'bg-white text-[#6B6560]/60';
                         }
                       }
 
                       return (
                         <button
                           key={idx}
+                          type="button"
                           disabled={isAnswerRevealed}
                           onClick={() => onSelectAnswer(option)}
-                          className={`w-full text-left px-5 py-4 rounded-xl border text-sm font-medium flex items-center justify-between transition-all cursor-pointer ${style}`}
+                          className={`w-full text-left px-4 py-4 text-sm flex items-center justify-between gap-4 transition-colors cursor-pointer ${rowClass}`}
                         >
-                          <span>{option}</span>
+                          <div className="flex items-baseline gap-4 min-w-0">
+                            <span className="font-mono text-xs text-[#6B6560] shrink-0">
+                              {String.fromCharCode(65 + idx)}.
+                            </span>
+                            <span>{option}</span>
+                          </div>
                           {icon}
                         </button>
                       );
@@ -421,18 +387,23 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
                   {isAnswerRevealed && (
                     <motion.div
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="p-5 bg-amber-50/70 border border-amber-200 rounded-xl space-y-3"
+                      className="p-5 bg-[#F8F6F2] border border-[#E5E2DC] space-y-4"
                     >
-                      <p className="text-xs text-stone-800 leading-relaxed">
-                        <strong className="text-amber-900 font-serif">Sommelier Note: </strong>
-                        {quizQuestion.explanation}
-                      </p>
-                      <div className="pt-2 flex justify-end">
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#C11D38]">
+                          Sommelier Explanation
+                        </p>
+                        <p className="text-sm text-[#191919] leading-relaxed">
+                          {quizQuestion.explanation}
+                        </p>
+                      </div>
+                      <div className="flex justify-end">
                         <button
+                          type="button"
                           onClick={onFetchNewQuiz}
-                          className="flex items-center gap-2 px-5 py-2.5 bg-[#722F37] hover:bg-[#5c242c] text-white text-xs font-semibold uppercase tracking-wider rounded-xl shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#191919] hover:bg-[#C11D38] text-white text-xs font-bold uppercase tracking-[0.1em] rounded-[2px] transition-colors cursor-pointer"
                         >
                           <span>Next Question</span>
                           <ArrowRight size={14} />
@@ -443,12 +414,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 </motion.div>
               ) : (
                 <div className="py-16 text-center space-y-4">
-                  <p className="text-stone-600 text-sm">Begin your interactive sommelier tutorial session.</p>
+                  <p className="text-[#6B6560] text-sm">
+                    Test your understanding of wine regions, grapes, and tasting structure.
+                  </p>
                   <button
+                    type="button"
                     onClick={onFetchNewQuiz}
-                    className="px-6 py-3 bg-[#722F37] hover:bg-[#5c242c] text-white text-xs uppercase font-semibold tracking-wider rounded-xl shadow-sm active:scale-[0.98] cursor-pointer"
+                    className="px-6 py-3 bg-[#C11D38] hover:bg-[#9E162D] text-white text-xs font-bold uppercase tracking-[0.1em] rounded-[2px] transition-colors cursor-pointer"
                   >
-                    Start AI Quiz
+                    Start Quiz
                   </button>
                 </div>
               )}

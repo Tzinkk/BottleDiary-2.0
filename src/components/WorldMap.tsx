@@ -1,19 +1,16 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 import { WineBottle, WINE_TYPE_CONFIG } from '../types';
-import { 
-  Globe, 
-  ZoomIn, 
-  ZoomOut, 
-  RotateCcw, 
-  ChevronRight, 
-  ArrowLeft, 
-  Wine, 
-  MapPin, 
-  FlaskConical, 
+import {
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronRight,
+  ArrowLeft,
+  Wine,
   X,
-  Layers
 } from 'lucide-react';
+import { MiniBodyScale } from './TasteProfileMeters';
 
 interface WorldMapProps {
   bottles: WineBottle[];
@@ -80,16 +77,15 @@ const COUNTRY_FLAGS: Record<string, string> = {
 };
 
 export const getCountryFlag = (country?: string | null): string => {
-  if (!country) return '🍷';
+  if (!country) return '·';
   const clean = country.trim().toLowerCase();
   if (COUNTRY_FLAGS[clean]) return COUNTRY_FLAGS[clean];
-  
   for (const [key, flag] of Object.entries(COUNTRY_FLAGS)) {
     if (clean.includes(key) || key.includes(clean)) {
       return flag;
     }
   }
-  return '🍷';
+  return '·';
 };
 
 export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) => {
@@ -101,45 +97,35 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
   const [error, setError] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<{ name: string; count: number; x: number; y: number } | null>(null);
 
-  // Drill-down hierarchy state (Level 1: Country -> Level 2: Region -> Level 3: Grapes & Bottles)
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [selectedGrapeFilter, setSelectedGrapeFilter] = useState<string | null>(null);
 
-  // Simple zoom scale state
   const [zoomScale, setZoomScale] = useState(1);
   const [offsetX, setOffsetX] = useState(0);
   const [offsetY, setOffsetY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
 
-  // Get responsive container dimensions
   useEffect(() => {
     if (!containerRef.current) return;
-    
     const updateDimensions = () => {
       if (!containerRef.current) return;
       const { width } = containerRef.current.getBoundingClientRect();
-      const calculatedHeight = Math.max(320, width * 0.5);
+      const calculatedHeight = Math.max(300, Math.min(460, width * 0.48));
       setDimensions({ width, height: calculatedHeight });
     };
-
     updateDimensions();
-
-    const resizeObserver = new ResizeObserver(() => {
-      updateDimensions();
-    });
-    
+    const resizeObserver = new ResizeObserver(updateDimensions);
     resizeObserver.observe(containerRef.current);
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Fetch world GeoJSON data from a reliable CDN with fallback
   useEffect(() => {
     let active = true;
     const geoJsonUrls = [
       'https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson',
-      'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson'
+      'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson',
     ];
 
     const fetchGeoJson = async () => {
@@ -158,19 +144,17 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
         }
       }
       if (active) {
-        setError('Unable to load world map database. Please check your internet connection.');
+        setError('Unable to load world map data. Please check your connection.');
         setLoading(false);
       }
     };
 
     fetchGeoJson();
-
     return () => {
       active = false;
     };
   }, []);
 
-  // Aggregate bottle volumes by country (case-insensitive)
   const countryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     bottles.forEach(b => {
@@ -182,28 +166,24 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
     return counts;
   }, [bottles]);
 
-  // Robust matching helper to match country name or aliases
   const matchCountryCount = (geoName: string) => {
     const normGeo = geoName.trim().toLowerCase();
-    if (countryCounts[normGeo] !== undefined) {
-      return countryCounts[normGeo];
-    }
-    
+    if (countryCounts[normGeo] !== undefined) return countryCounts[normGeo];
     for (const [userCountry, count] of Object.entries(countryCounts)) {
-      if (isCountryMatch(userCountry, geoName)) {
-        return count;
-      }
+      if (isCountryMatch(userCountry, geoName)) return count;
     }
     return 0;
   };
 
-  // List of countries logged
   const activeCountriesList = useMemo(() => {
     const map = new Map<string, { name: string; count: number }>();
     bottles.forEach(b => {
       const countryRaw = b.country?.trim() || 'Other / Unspecified';
       const norm = normalizeCountryName(countryRaw);
-      let displayName = countryRaw === 'Other / Unspecified' ? 'Other / Unspecified' : countryRaw.replace(/\b\w/g, c => c.toUpperCase());
+      let displayName =
+        countryRaw === 'Other / Unspecified'
+          ? 'Other / Unspecified'
+          : countryRaw.replace(/\b\w/g, c => c.toUpperCase());
       if (norm === 'united states') displayName = 'United States';
       if (norm === 'united kingdom') displayName = 'United Kingdom';
       if (norm === 'south korea') displayName = 'South Korea';
@@ -212,10 +192,7 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
       if (existing) {
         existing.count += 1;
       } else {
-        map.set(norm, {
-          name: displayName,
-          count: 1
-        });
+        map.set(norm, { name: displayName, count: 1 });
       }
     });
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
@@ -226,25 +203,23 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
     return counts.length > 0 ? Math.max(...counts) : 0;
   }, [countryCounts]);
 
-  // Color scale configuration: Wild cherry dark background merging to elegant champagne gold!
+  // Wine Folly Crimson Choropleth Scale
   const colorScale = useMemo(() => {
-    return d3.scaleLinear<string>()
-      .domain([1, Math.max(1, maxCount)])
-      .range(['#a83c50', '#E6C280']);
+    return d3
+      .scaleLinear<string>()
+      .domain([1, Math.max(2, maxCount)])
+      .range(['#E2B4BC', '#8F1D2C']);
   }, [maxCount]);
 
-  // Compute D3 Projection (NaturalEarth1 is elegant and modern)
   const projection = useMemo(() => {
-    return d3.geoNaturalEarth1()
-      .scale((dimensions.width / 5.8) * zoomScale)
-      .translate([(dimensions.width / 2) + offsetX, (dimensions.height / 1.7) + offsetY]);
+    return d3
+      .geoNaturalEarth1()
+      .scale((dimensions.width / 5.7) * zoomScale)
+      .translate([dimensions.width / 2 + offsetX, dimensions.height / 1.75 + offsetY]);
   }, [dimensions, zoomScale, offsetX, offsetY]);
 
-  const pathGenerator = useMemo(() => {
-    return d3.geoPath().projection(projection);
-  }, [projection]);
+  const pathGenerator = useMemo(() => d3.geoPath().projection(projection), [projection]);
 
-  // Level 2: Filter bottles for selected country
   const selectedCountryBottles = useMemo(() => {
     if (!selectedCountry) return [];
     return bottles.filter(b => {
@@ -256,19 +231,13 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
     });
   }, [bottles, selectedCountry]);
 
-  // Level 2: Group regions present in selected country
   const regionsList = useMemo(() => {
     if (!selectedCountry || selectedCountryBottles.length === 0) return [];
-    const regionMap = new Map<string, {
-      name: string;
-      bottles: WineBottle[];
-      grapes: string[];
-    }>();
+    const regionMap = new Map<string, { name: string; bottles: WineBottle[]; grapes: string[] }>();
 
     selectedCountryBottles.forEach(b => {
-      const regionName = (b.region && b.region.trim()) ? b.region.trim() : 'Other / Unspecified';
+      const regionName = b.region?.trim() ? b.region.trim() : 'Other / Unspecified';
       const existing = regionMap.get(regionName);
-
       if (existing) {
         existing.bottles.push(b);
         (b.grape || []).forEach(g => {
@@ -278,29 +247,24 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
         regionMap.set(regionName, {
           name: regionName,
           bottles: [b],
-          grapes: (b.grape || []).map(g => g.trim()).filter(Boolean)
+          grapes: (b.grape || []).map(g => g.trim()).filter(Boolean),
         });
       }
     });
 
     return Array.from(regionMap.values())
-      .map(r => ({
-        ...r,
-        count: r.bottles.length
-      }))
+      .map(r => ({ ...r, count: r.bottles.length }))
       .sort((a, b) => b.count - a.count);
   }, [selectedCountry, selectedCountryBottles]);
 
-  // Level 3: Bottles in selected region
   const selectedRegionBottles = useMemo(() => {
     if (!selectedRegion || selectedCountryBottles.length === 0) return [];
     return selectedCountryBottles.filter(b => {
-      const regionName = (b.region && b.region.trim()) ? b.region.trim() : 'Other / Unspecified';
+      const regionName = b.region?.trim() ? b.region.trim() : 'Other / Unspecified';
       return regionName.toLowerCase() === selectedRegion.toLowerCase();
     });
   }, [selectedRegion, selectedCountryBottles]);
 
-  // Level 3: Grape varietals in selected region
   const regionGrapesList = useMemo(() => {
     if (selectedRegionBottles.length === 0) return [];
     const counts: Record<string, number> = {};
@@ -319,7 +283,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
       .sort((a, b) => b.count - a.count);
   }, [selectedRegionBottles]);
 
-  // Level 3: Bottles filtered by selected grape (if active)
   const displayedBottlesInRegion = useMemo(() => {
     if (!selectedGrapeFilter) return selectedRegionBottles;
     if (selectedGrapeFilter === 'Other / Unspecified') {
@@ -330,7 +293,6 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
     );
   }, [selectedRegionBottles, selectedGrapeFilter]);
 
-  // Country select helper from map click
   const handleCountrySelectFromMap = (geoName: string) => {
     const match = activeCountriesList.find(c => isCountryMatch(c.name, geoName));
     if (match) {
@@ -341,43 +303,29 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
     }
   };
 
-  // Mouse handlers for tooltips
   const handleMouseEnter = (e: React.MouseEvent, geoName: string, count: number) => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    setTooltip({
-      name: geoName,
-      count,
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top - 10
-    });
+    setTooltip({ name: geoName, count, x: e.clientX - rect.left, y: e.clientY - rect.top - 10 });
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (tooltip && containerRef.current) {
       const rect = containerRef.current.getBoundingClientRect();
-      setTooltip(prev => prev ? {
-        ...prev,
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top - 10
-      } : null);
+      setTooltip(prev => (prev ? { ...prev, x: e.clientX - rect.left, y: e.clientY - rect.top - 10 } : null));
     }
   };
 
-  const handleMouseLeave = () => {
-    setTooltip(null);
-  };
+  const handleMouseLeave = () => setTooltip(null);
 
-  // Zoom actions
-  const handleZoomIn = () => setZoomScale(prev => Math.min(5, prev + 0.25));
-  const handleZoomOut = () => setZoomScale(prev => Math.max(0.75, prev - 0.25));
+  const handleZoomIn = () => setZoomScale(prev => Math.min(5, prev + 0.3));
+  const handleZoomOut = () => setZoomScale(prev => Math.max(0.8, prev - 0.3));
   const handleResetZoom = () => {
     setZoomScale(1);
     setOffsetX(0);
     setOffsetY(0);
   };
 
-  // Drag handlers for panning
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
     setDragStart({ x: e.clientX, y: e.clientY });
@@ -385,107 +333,102 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
 
   const handleDragMove = (e: React.MouseEvent) => {
     if (!isDragging) return;
-    const dx = e.clientX - dragStart.x;
-    const dy = e.clientY - dragStart.y;
-    setOffsetX(prev => prev + dx);
-    setOffsetY(prev => prev + dy);
+    setOffsetX(prev => prev + (e.clientX - dragStart.x));
+    setOffsetY(prev => prev + (e.clientY - dragStart.y));
     setDragStart({ x: e.clientX, y: e.clientY });
   };
 
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
+  const handleMouseUp = () => setIsDragging(false);
 
   return (
-    <div className="bg-white border border-[#EBE7DF] shadow-[0_2px_12px_rgba(28,25,23,0.04)] rounded-2xl p-6 md:p-8 relative overflow-hidden flex flex-col space-y-6 text-stone-900">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="bg-white border border-[#E5E2DC] p-5 sm:p-8 flex flex-col space-y-6 text-[#191919]">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#191919] pb-4">
         <div>
-          <h3 className="text-xl md:text-2xl font-serif font-bold text-stone-900 mb-1 flex items-center gap-2.5">
-            <Globe className="text-[#722F37] w-5 h-5 shrink-0" />
-            <span>Global Cellar Footprint</span>
-          </h3>
-          <p className="text-xs font-medium tracking-wide text-stone-500">
-            Geographic distribution & volumes of logged origins
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C11D38] mb-1">
+            Global Atlas
           </p>
+          <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#191919]">
+            Cellar Provenance Map
+          </h3>
         </div>
 
-        {/* Map controls */}
-        <div className="flex items-center gap-2 self-start md:self-auto">
-          <button 
-            onClick={handleZoomIn} 
+        <div className="flex items-center gap-1.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleZoomIn}
             title="Zoom In"
-            className="p-2.5 rounded-xl bg-[#F7F5F0] hover:bg-[#EBE7DF] border border-[#E5E0D8] text-stone-700 transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
+            className="w-9 h-9 inline-flex items-center justify-center bg-white hover:bg-[#F8F6F2] border border-[#E5E2DC] hover:border-[#191919] text-[#191919] rounded-[2px] transition-colors cursor-pointer"
           >
-            <ZoomIn size={16} />
+            <ZoomIn size={15} />
           </button>
-          <button 
-            onClick={handleZoomOut} 
+          <button
+            type="button"
+            onClick={handleZoomOut}
             title="Zoom Out"
-            className="p-2.5 rounded-xl bg-[#F7F5F0] hover:bg-[#EBE7DF] border border-[#E5E0D8] text-stone-700 transition-all hover:scale-105 active:scale-95 shadow-sm cursor-pointer"
+            className="w-9 h-9 inline-flex items-center justify-center bg-white hover:bg-[#F8F6F2] border border-[#E5E2DC] hover:border-[#191919] text-[#191919] rounded-[2px] transition-colors cursor-pointer"
           >
-            <ZoomOut size={16} />
+            <ZoomOut size={15} />
           </button>
-          <button 
-            onClick={handleResetZoom} 
+          <button
+            type="button"
+            onClick={handleResetZoom}
             title="Reset Map View"
-            className="px-3.5 py-2.5 rounded-xl bg-[#F7F5F0] hover:bg-[#EBE7DF] border border-[#E5E0D8] text-stone-700 transition-all hover:scale-105 active:scale-95 shadow-sm flex items-center gap-1.5 text-xs tracking-wider font-semibold cursor-pointer"
+            className="h-9 px-3 inline-flex items-center gap-1.5 bg-white hover:bg-[#F8F6F2] border border-[#E5E2DC] hover:border-[#191919] text-[#191919] rounded-[2px] text-[11px] font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
           >
-            <RotateCcw size={14} />
+            <RotateCcw size={13} />
             <span className="hidden sm:inline">Reset</span>
           </button>
         </div>
       </div>
 
-      <div 
+      {/* Map Canvas */}
+      <div
         ref={containerRef}
-        className="w-full relative bg-[#F5F2EA] border border-[#EBE7DF] rounded-xl flex items-center justify-center cursor-grab active:cursor-grabbing select-none h-[320px] md:h-[420px] overflow-hidden shadow-inner"
+        className="w-full relative bg-[#F8F6F2] border border-[#E5E2DC] flex items-center justify-center cursor-grab active:cursor-grabbing select-none h-[300px] sm:h-[420px] overflow-hidden"
         onMouseDown={handleMouseDown}
         onMouseMove={handleDragMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
       >
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 z-10 bg-[#F5F2EA]/80 backdrop-blur-sm">
-            <div className="w-9 h-9 border-2 border-[#722F37]/30 border-t-[#722F37] rounded-full animate-spin"></div>
-            <p className="text-xs uppercase tracking-widest font-semibold text-stone-600">Loading World Map Database...</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center space-y-3 z-10 bg-[#F8F6F2]/90">
+            <div className="w-8 h-8 border-2 border-[#E5E2DC] border-t-[#C11D38] rounded-full animate-spin" />
+            <p className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#6B6560]">
+              Loading atlas...
+            </p>
           </div>
         )}
 
         {error && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-[#F5F2EA]/90 backdrop-blur-sm">
-            <p className="text-[#800020] font-bold text-base mb-1">Map Loading Issue</p>
-            <p className="text-xs text-stone-500 max-w-sm">{error}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-[#F8F6F2]">
+            <p className="text-[#C11D38] font-bold text-sm mb-1">Map Unavailable</p>
+            <p className="text-xs text-[#6B6560] max-w-sm">{error}</p>
           </div>
         )}
 
         {!loading && !error && geoData && (
-          <svg 
-            width="100%" 
-            height="100%" 
+          <svg
+            width="100%"
+            height="100%"
             viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
             className="absolute inset-0"
           >
-            {/* Graticule/Gridlines */}
-            <path 
-              d={pathGenerator(d3.geoGraticule()()) || ''} 
-              fill="none" 
-              stroke="rgba(0,0,0,0.04)" 
-              strokeWidth={0.5} 
+            <path
+              d={pathGenerator(d3.geoGraticule()()) || ''}
+              fill="none"
+              stroke="rgba(25,25,25,0.05)"
+              strokeWidth={0.5}
             />
-
             <g>
               {geoData.features.map((feature: any, i: number) => {
                 const geoName = feature.properties?.name || 'Unknown';
                 const count = matchCountryCount(geoName);
                 const hasWine = count > 0;
                 const isSelected = selectedCountry && isCountryMatch(selectedCountry, geoName);
-                
-                // Light theme wine palette
-                const fillColor = hasWine 
-                  ? colorScale(count) 
-                  : '#E5DFD3';
-                const strokeColor = isSelected ? '#5A1E24' : hasWine ? '#722F37' : '#D6CFBF';
-                const strokeWidth = isSelected ? 2 : hasWine ? 1.2 : 0.5;
+                const fillColor = hasWine ? colorScale(count) : '#E9E5DC';
+                const strokeColor = isSelected ? '#191919' : hasWine ? '#6D1B2A' : '#FFFFFF';
+                const strokeWidth = isSelected ? 1.8 : hasWine ? 0.8 : 0.5;
 
                 return (
                   <path
@@ -494,14 +437,8 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
                     fill={fillColor}
                     stroke={strokeColor}
                     strokeWidth={strokeWidth}
-                    className={`transition-colors duration-150 cursor-pointer ${
-                      hasWine ? 'hover:fill-[#800020] hover:opacity-100' : ''
-                    }`}
-                    onClick={() => {
-                      if (hasWine) {
-                        handleCountrySelectFromMap(geoName);
-                      }
-                    }}
+                    className={`transition-colors duration-150 ${hasWine ? 'cursor-pointer hover:fill-[#C11D38]' : ''}`}
+                    onClick={() => hasWine && handleCountrySelectFromMap(geoName)}
                     onMouseEnter={(e) => handleMouseEnter(e, geoName, count)}
                     onMouseMove={handleMouseMove}
                     onMouseLeave={handleMouseLeave}
@@ -512,33 +449,41 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
           </svg>
         )}
 
-        {/* Dynamic Tooltip */}
+        {/* Legend */}
+        <div className="absolute bottom-3 left-3 bg-white/95 border border-[#E5E2DC] px-3 py-1.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#6B6560] pointer-events-none">
+          <span>1</span>
+          <span
+            className="w-14 h-2"
+            style={{ background: 'linear-gradient(90deg, #E2B4BC 0%, #8F1D2C 100%)' }}
+          />
+          <span className="font-mono tabular-nums">{Math.max(2, maxCount)}</span>
+        </div>
+
+        {/* Tooltip */}
         {tooltip && (
-          <div 
-            className="absolute z-50 pointer-events-none bg-white/95 backdrop-blur-md border border-[#EBE7DF] p-3 rounded-xl shadow-lg transition-all duration-75 text-left"
-            style={{ 
-              left: `${tooltip.x}px`, 
-              top: `${tooltip.y - 45}px`,
-              transform: 'translateX(-50%)' 
+          <div
+            className="absolute z-50 pointer-events-none bg-[#191919] text-white px-3 py-2 text-left"
+            style={{
+              left: `${tooltip.x}px`,
+              top: `${tooltip.y - 44}px`,
+              transform: 'translateX(-50%)',
             }}
           >
-            <p className="text-xs uppercase tracking-wider text-[#722F37] font-bold">
-              {tooltip.name}
-            </p>
-            <p className="text-xs text-amber-700 font-mono mt-0.5 font-semibold">
-              {tooltip.count} {tooltip.count === 1 ? 'bottle' : 'bottles'} logged
+            <p className="text-[11px] font-bold uppercase tracking-[0.08em]">{tooltip.name}</p>
+            <p className="text-[10px] font-mono text-[#E08C9D] tabular-nums">
+              {tooltip.count} {tooltip.count === 1 ? 'bottle' : 'bottles'}
             </p>
           </div>
         )}
       </div>
 
-      {/* Interactive Hierarchical Origins Breakdown (Unified 2-Column Grid Layout) */}
+      {/* Hierarchical Origins Breakdown */}
       {activeCountriesList.length > 0 && (
-        <div ref={breakdownRef} id="cellar-origins-breakdown" className="pt-5 border-t border-[#EBE7DF] space-y-4">
-          {/* Breadcrumbs & Navigation Bar (When drilled into Level 2 or Level 3) */}
+        <div ref={breakdownRef} id="cellar-origins-breakdown" className="pt-2 space-y-5">
+          {/* Breadcrumbs */}
           {selectedCountry && (
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-[#FAF8F5] border border-[#E6DFD5] rounded-xl text-xs">
-              <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3 border-y border-[#E5E2DC] text-xs">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => {
@@ -546,32 +491,27 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
                     setSelectedRegion(null);
                     setSelectedGrapeFilter(null);
                   }}
-                  className="text-stone-500 hover:text-[#722F37] font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                  className="text-[#6B6560] hover:text-[#191919] font-bold uppercase tracking-[0.08em] cursor-pointer"
                 >
-                  <Globe size={13} className="text-[#722F37]" />
-                  <span>All Countries</span>
+                  All Countries
                 </button>
-
-                <ChevronRight size={13} className="text-stone-400 shrink-0" />
-
+                <ChevronRight size={13} className="text-[#6B6560]" />
                 <button
                   type="button"
                   onClick={() => {
                     setSelectedRegion(null);
                     setSelectedGrapeFilter(null);
                   }}
-                  className={`font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    selectedRegion ? 'text-stone-500 hover:text-[#722F37]' : 'text-[#722F37] font-bold'
+                  className={`font-bold uppercase tracking-[0.08em] cursor-pointer ${
+                    selectedRegion ? 'text-[#6B6560] hover:text-[#191919]' : 'text-[#C11D38]'
                   }`}
                 >
-                  <span className="text-sm">{getCountryFlag(selectedCountry)}</span>
-                  <span>{selectedCountry}</span>
+                  {selectedCountry}
                 </button>
-
                 {selectedRegion && (
                   <>
-                    <ChevronRight size={13} className="text-stone-400 shrink-0" />
-                    <span className="text-[#722F37] font-bold">
+                    <ChevronRight size={13} className="text-[#6B6560]" />
+                    <span className="font-bold uppercase tracking-[0.08em] text-[#C11D38]">
                       {selectedRegion}
                     </span>
                   </>
@@ -584,38 +524,33 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
                   if (selectedRegion) {
                     setSelectedRegion(null);
                     setSelectedGrapeFilter(null);
-                  } else if (selectedCountry) {
+                  } else {
                     setSelectedCountry(null);
                   }
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#F2EFE9] text-stone-700 hover:text-[#722F37] border border-[#E6DFD5] rounded-lg text-xs font-semibold cursor-pointer shadow-xs transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#191919] hover:text-[#C11D38] cursor-pointer"
               >
                 <ArrowLeft size={13} />
-                <span>{selectedRegion ? `Back to ${selectedCountry}` : 'Back to Countries'}</span>
+                <span>Back</span>
               </button>
             </div>
           )}
 
-          {/* LEVEL 1: Countries Breakdown (Full-Width List Layout) */}
+          {/* LEVEL 1: Countries */}
           {!selectedCountry && (
-            <div className="space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <div>
-                  <h4 className="text-sm uppercase tracking-wider text-stone-900 font-bold font-serif flex items-center gap-2">
-                    <span>Cellar Origins Breakdown</span>
-                  </h4>
-                  <p className="text-xs text-stone-500">
-                    Tap a country to explore regional appellations and cellar wines
-                  </p>
-                </div>
-                <span className="text-xs font-mono text-stone-500 font-medium bg-[#FAF8F5] border border-[#E6DFD5] px-2.5 py-1 rounded-lg self-start sm:self-auto">
-                  {activeCountriesList.length} Countries • {bottles.length} Bottles
-                </span>
+            <div className="space-y-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h4 className="text-lg font-serif font-bold text-[#191919]">
+                  Origins Index
+                </h4>
+                <p className="text-[11px] font-mono text-[#6B6560] uppercase tracking-wider tabular-nums">
+                  {activeCountriesList.length} countries · {bottles.length} bottles
+                </p>
               </div>
 
-              <div className="flex flex-col gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#E5E2DC]">
                 {activeCountriesList.map((country) => (
-                  <button 
+                  <button
                     key={country.name}
                     type="button"
                     onClick={() => {
@@ -623,21 +558,21 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
                       setSelectedRegion(null);
                       setSelectedGrapeFilter(null);
                     }}
-                    className="w-full flex items-center justify-between py-3 px-4 rounded-xl bg-white border border-[#EBE5DC] shadow-xs hover:border-[#800020] hover:shadow-sm transition-all text-left cursor-pointer group"
+                    className="flex items-center justify-between px-4 py-3.5 border-r border-b border-[#E5E2DC] bg-white hover:bg-[#F8F6F2] text-left transition-colors cursor-pointer group"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
-                      <span className="text-base sm:text-lg shrink-0 select-none leading-none">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-base leading-none shrink-0">
                         {getCountryFlag(country.name)}
                       </span>
-                      <span className="text-sm font-serif font-semibold tracking-wide text-[#2C1810] uppercase group-hover:text-[#800020] transition-colors">
+                      <span className="text-sm font-serif font-bold text-[#191919] group-hover:text-[#C11D38] truncate transition-colors">
                         {country.name}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-[#FDF0ED] text-[#800020] border border-[#F5C2CB]/50">
-                        {country.count} {country.count === 1 ? 'bottle' : 'bottles'}
+                    <div className="flex items-center gap-2 shrink-0 pl-2">
+                      <span className="font-mono text-xs font-semibold text-[#6B6560] tabular-nums">
+                        {country.count}
                       </span>
-                      <span className="text-sm text-[#800020] font-bold group-hover:translate-x-0.5 transition-transform">›</span>
+                      <ChevronRight size={14} className="text-[#6B6560] group-hover:text-[#C11D38]" />
                     </div>
                   </button>
                 ))}
@@ -645,22 +580,19 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
             </div>
           )}
 
-          {/* LEVEL 2: Regions of Selected Country (2-Column Grid Layout) */}
+          {/* LEVEL 2: Regions */}
           {selectedCountry && !selectedRegion && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-base font-serif font-bold text-stone-900 flex items-center gap-2">
-                    <span className="text-lg">{getCountryFlag(selectedCountry)}</span>
-                    <span>Appellations & Regions in {selectedCountry}</span>
-                  </h4>
-                  <p className="text-xs text-stone-500">
-                    {regionsList.length} distinct {regionsList.length === 1 ? 'region' : 'regions'} found across {selectedCountryBottles.length} cellar bottles.
-                  </p>
-                </div>
+              <div className="flex items-baseline justify-between gap-2">
+                <h4 className="text-xl font-serif font-bold text-[#191919]">
+                  {getCountryFlag(selectedCountry)} {selectedCountry} Regions
+                </h4>
+                <span className="text-[11px] font-mono text-[#6B6560] tabular-nums">
+                  {regionsList.length} regions · {selectedCountryBottles.length} bottles
+                </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#E5E2DC]">
                 {regionsList.map((region) => (
                   <button
                     key={region.name}
@@ -669,190 +601,110 @@ export const WorldMap: React.FC<WorldMapProps> = ({ bottles, onSelectBottle }) =
                       setSelectedRegion(region.name);
                       setSelectedGrapeFilter(null);
                     }}
-                    className="flex flex-col justify-between p-3.5 sm:p-4 border border-[#EBE7DF] hover:border-[#722F37]/50 rounded-2xl bg-white text-left transition-all shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 cursor-pointer group"
+                    className="flex flex-col justify-between p-4 border-r border-b border-[#E5E2DC] bg-white hover:bg-[#F8F6F2] text-left transition-colors cursor-pointer group gap-3"
                   >
-                    <div className="space-y-2">
-                      {/* Header: Region name (serif, bold, max 2 lines) and bottle count tag */}
-                      <div className="flex items-start justify-between gap-2">
-                        <h5 className="font-serif font-bold text-stone-900 text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-[#722F37] transition-colors">
-                          {region.name}
-                        </h5>
-                        <span className="text-[11px] text-[#722F37] font-mono font-bold bg-[#FDF2F4] border border-[#F5C2CB] px-2 py-0.5 rounded-full shrink-0">
-                          {region.count}
-                        </span>
-                      </div>
-
-                      {/* Middle: 1–2 compact grape pills (with +X for overflow) */}
-                      {region.grapes.length > 0 ? (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {region.grapes.slice(0, 2).map(g => (
-                            <span key={g} className="text-[9px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-md bg-[#FAF8F5] text-stone-600 border border-[#E6DFD5] truncate max-w-[120px]">
-                              {g}
-                            </span>
-                          ))}
-                          {region.grapes.length > 2 && (
-                            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-500">
-                              +{region.grapes.length - 2}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-[10px] text-stone-400 italic">Appellation varietals</p>
-                      )}
+                    <div className="flex items-start justify-between gap-2">
+                      <h5 className="font-serif font-bold text-base text-[#191919] group-hover:text-[#C11D38] leading-snug">
+                        {region.name}
+                      </h5>
+                      <span className="font-mono text-sm font-bold text-[#C11D38] tabular-nums shrink-0">
+                        {region.count}
+                      </span>
                     </div>
-
-                    <div className="mt-3 pt-2 border-t border-[#F2EFE9] flex items-center justify-between text-xs font-semibold text-[#722F37]">
-                      <span className="text-[10px] text-stone-500 uppercase tracking-wider font-medium">Explore</span>
-                      <ChevronRight size={13} className="group-hover:translate-x-1 transition-transform" />
-                    </div>
+                    <p className="text-xs text-[#6B6560] truncate">
+                      {region.grapes.length > 0 ? region.grapes.slice(0, 3).join(' · ') : 'Regional varieties'}
+                    </p>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* LEVEL 3: Grapes & Bottles in Selected Region (2-Column Grid Layout) */}
+          {/* LEVEL 3: Bottles in Region */}
           {selectedCountry && selectedRegion && (
             <div className="space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#F2EFE9] pb-3">
-                <div>
-                  <h4 className="text-lg font-serif font-bold text-stone-900 flex items-center gap-2">
-                    <span className="text-lg">{getCountryFlag(selectedCountry)}</span>
-                    <span>{selectedRegion}, {selectedCountry}</span>
-                  </h4>
-                  <p className="text-xs text-stone-500">
-                    {selectedRegionBottles.length} {selectedRegionBottles.length === 1 ? 'bottle' : 'bottles'} in reserve
-                  </p>
-                </div>
+              <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                <h4 className="text-xl font-serif font-bold text-[#191919]">
+                  {selectedRegion}, {selectedCountry}
+                </h4>
+                <p className="text-xs font-mono text-[#6B6560] tabular-nums">
+                  {displayedBottlesInRegion.length} of {selectedRegionBottles.length} bottles
+                </p>
               </div>
 
-              {/* Grape Varietals in this region */}
               {regionGrapesList.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs uppercase font-bold tracking-wider text-stone-600 flex items-center gap-1.5">
-                      <FlaskConical size={14} className="text-[#722F37]" />
-                      <span>Grape Varietals Collected ({regionGrapesList.length})</span>
-                    </span>
-                    {selectedGrapeFilter && (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#E5E2DC] pb-3">
+                  {regionGrapesList.map(({ name, count }) => {
+                    const isActive = selectedGrapeFilter?.toLowerCase() === name.toLowerCase();
+                    return (
                       <button
+                        key={name}
                         type="button"
-                        onClick={() => setSelectedGrapeFilter(null)}
-                        className="text-[11px] font-semibold text-[#722F37] hover:underline flex items-center gap-1 cursor-pointer"
+                        onClick={() =>
+                          setSelectedGrapeFilter(prev =>
+                            prev?.toLowerCase() === name.toLowerCase() ? null : name
+                          )
+                        }
+                        className={`text-xs font-bold uppercase tracking-[0.08em] py-1 border-b-2 transition-colors cursor-pointer ${
+                          isActive
+                            ? 'text-[#C11D38] border-[#C11D38]'
+                            : 'text-[#6B6560] border-transparent hover:text-[#191919]'
+                        }`}
                       >
-                        <X size={12} />
-                        <span>Clear Grape Filter</span>
+                        {name} <span className="font-mono font-normal tabular-nums">{count}</span>
                       </button>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {regionGrapesList.map(({ name, count }) => {
-                      const isActive = selectedGrapeFilter?.toLowerCase() === name.toLowerCase();
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => setSelectedGrapeFilter(prev => prev?.toLowerCase() === name.toLowerCase() ? null : name)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border flex items-center gap-2 cursor-pointer shadow-xs ${
-                            isActive
-                              ? 'bg-[#722F37] text-white border-[#722F37] shadow-sm font-bold'
-                              : 'bg-white hover:bg-[#FAF8F5] text-stone-700 border-[#E6DFD5]'
-                          }`}
-                        >
-                          <span>{name}</span>
-                          <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                            isActive ? 'bg-white/20 text-white' : 'bg-[#FAF8F5] text-[#722F37] border border-[#F5C2CB]'
-                          }`}>
-                            {count}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                    );
+                  })}
+                  {selectedGrapeFilter && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGrapeFilter(null)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#191919] hover:text-[#C11D38] cursor-pointer"
+                    >
+                      <X size={12} /> Clear
+                    </button>
+                  )}
                 </div>
               )}
 
-              {/* Bottle List from Selected Region (2-Column Grid Layout) */}
-              <div className="space-y-2.5">
-                <h5 className="text-xs uppercase font-bold tracking-wider text-stone-600 flex items-center gap-1.5">
-                  <Layers size={14} className="text-[#722F37]" />
-                  <span>Cellar Bottles ({displayedBottlesInRegion.length})</span>
-                </h5>
-
-                <div className="grid grid-cols-2 gap-3">
-                  {displayedBottlesInRegion.map((bottle) => {
-                    const typeConfig = WINE_TYPE_CONFIG[bottle.type] || {
-                      text: 'text-[#800020]',
-                      bg: 'bg-[#FDF2F4]',
-                      border: 'border-[#F5C2CB]'
-                    };
-
-                    return (
-                      <div
-                        key={bottle.id}
-                        onClick={() => onSelectBottle?.(bottle)}
-                        className="bg-white border border-[#E6DFD5] hover:border-[#722F37]/50 rounded-2xl p-3 sm:p-3.5 shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer flex flex-col justify-between group overflow-hidden"
-                      >
-                        {/* Top: Bottle image in an aspect-[3/4] rounded box with object-fit: contain and soft neutral background */}
-                        <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#F9F8F6] border border-[#E6DFD5] mb-2.5 flex items-center justify-center p-2.5">
-                          {bottle.imageUrl ? (
-                            <img
-                              src={bottle.imageUrl}
-                              alt={bottle.name}
-                              className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                              referrerPolicy="no-referrer"
-                            />
-                          ) : (
-                            <Wine
-                              size={40}
-                              className="text-stone-300 group-hover:text-[#722F37]/60 transition-colors"
-                              strokeWidth={1.2}
-                            />
-                          )}
-
-                          {/* Floating badge: Wine classification */}
-                          <span
-                            className={`absolute top-2 left-2 text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border shadow-xs backdrop-blur-xs ${typeConfig.border} ${typeConfig.bg} ${typeConfig.text}`}
-                          >
-                            {bottle.type}
-                          </span>
-                        </div>
-
-                        {/* Body: Bottle name, vintage, producer, and price tag */}
-                        <div className="space-y-1 flex-1 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-baseline justify-between gap-1 mb-0.5">
-                              <h5 className="font-serif font-bold text-stone-900 text-xs sm:text-sm line-clamp-2 leading-tight group-hover:text-[#722F37] transition-colors" title={bottle.name}>
-                                {bottle.name}
-                              </h5>
-                              <span className="font-mono text-xs font-semibold text-[#800020] shrink-0">
-                                {bottle.year || 'NV'}
-                              </span>
-                            </div>
-
-                            <p className="text-[11px] text-stone-600 truncate font-medium">
-                              {bottle.producer}
-                            </p>
-                          </div>
-
-                          <div className="pt-2 mt-2 border-t border-[#F2EFE9] flex items-center justify-between">
-                            {bottle.price ? (
-                              <span className="font-mono text-xs font-bold text-stone-900">
-                                ฿{bottle.price.toLocaleString()}
-                              </span>
-                            ) : (
-                              <span className="text-[10px] text-stone-400 font-sans italic">Reserve</span>
-                            )}
-                            <span className="text-[10px] font-semibold text-[#722F37] flex items-center gap-0.5 group-hover:translate-x-0.5 transition-transform">
-                              View <ChevronRight size={11} />
-                            </span>
-                          </div>
-                        </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {displayedBottlesInRegion.map((bottle) => {
+                  const typeCfg = WINE_TYPE_CONFIG[bottle.type] || WINE_TYPE_CONFIG['Red'];
+                  return (
+                    <article
+                      key={bottle.id}
+                      onClick={() => onSelectBottle?.(bottle)}
+                      className="bg-white border border-[#E5E2DC] hover:border-[#191919] transition-colors cursor-pointer flex flex-col justify-between group"
+                    >
+                      <div className="h-[3px] w-full" style={{ backgroundColor: typeCfg.hex }} />
+                      <div className="aspect-[3/4] bg-[#F8F6F2] flex items-center justify-center p-4">
+                        {bottle.imageUrl ? (
+                          <img
+                            src={bottle.imageUrl}
+                            alt={bottle.name}
+                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <Wine size={36} className="text-[#C8C2B8]" strokeWidth={1.2} />
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+                      <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.12em]">
+                            <span style={{ color: typeCfg.hex }}>{bottle.type}</span>
+                            {bottle.year ? ` · ${bottle.year}` : ''}
+                          </p>
+                          <h5 className="font-serif font-bold text-sm text-[#191919] line-clamp-2 group-hover:text-[#C11D38]">
+                            {bottle.name}
+                          </h5>
+                          <p className="text-[11px] text-[#6B6560] truncate">{bottle.producer}</p>
+                        </div>
+                        <MiniBodyScale body={bottle.body} type={bottle.type} />
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           )}

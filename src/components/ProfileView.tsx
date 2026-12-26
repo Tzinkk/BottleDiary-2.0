@@ -1,9 +1,23 @@
 import React, { useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import { motion } from 'motion/react';
-import { LogIn, LogOut, Wine, Award, Sparkles, TrendingUp, DollarSign, BookOpen, Quote, Download, Upload, FileText, FileSpreadsheet, Check, AlertCircle, ShieldCheck } from 'lucide-react';
+import { LogIn, LogOut, Wine, FileText, FileSpreadsheet, Upload, Check, AlertCircle } from 'lucide-react';
 import { WineBottle, GrapeVariety, WINE_TYPE_CONFIG } from '../types';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, LineChart, Line, CartesianGrid } from 'recharts';
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  LineChart,
+  Line,
+  CartesianGrid,
+} from 'recharts';
 
 interface ProfileViewProps {
   user: User | null;
@@ -20,6 +34,17 @@ interface ProfileViewProps {
   onImportBackup?: (importedData: { bottles?: WineBottle[]; grapes?: GrapeVariety[] }) => void;
 }
 
+const WF_CHART_COLORS = [
+  '#8F1D2C',
+  '#D4B44A',
+  '#E08C9D',
+  '#5FA8AC',
+  '#D97828',
+  '#4F8A64',
+  '#5C5696',
+  '#DF6B4E',
+];
+
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,
   bottles,
@@ -29,72 +54,63 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   cellarGrowthData,
   topVarietals,
   customTooltip: CustomTooltip,
-  colors,
   onLogin,
   onLogout,
   onImportBackup,
 }) => {
   const totalValue = bottles.reduce((sum, b) => sum + (b.price || 0), 0);
+  const distinctCountries = new Set(bottles.map(b => b.country?.trim()).filter(Boolean)).size;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importStatus, setImportStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // Helper: Export Cellar as JSON
   const handleExportJSON = () => {
     try {
       const backupData = {
         exportDate: new Date().toISOString(),
-        appName: "Bottle Diary & Cellar Sommelier",
+        appName: 'Bottle Diary & Cellar Sommelier',
         totalBottles: bottles.length,
         totalGrapes: grapes.length,
         bottles,
-        grapes
+        grapes,
       };
-
       const jsonStr = JSON.stringify(backupData, null, 2);
       const blob = new Blob([jsonStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `cellar-reserve-backup-${dateStr}.json`;
+      a.download = `cellar-reserve-backup-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("Export JSON error:", err);
+      console.error('Export JSON error:', err);
     }
   };
 
-  // Helper: Export Cellar as CSV
   const handleExportCSV = () => {
     try {
       const headers = [
-        "Name",
-        "Producer",
-        "Vintage",
-        "Type",
-        "Country",
-        "Region",
-        "Grapes",
-        "Price (THB)",
-        "Appearance",
-        "Nose",
-        "Palate",
-        "Finish",
-        "Food Pairing",
-        "Winemaking Philosophy",
-        "Viticulture",
-        "Tasting Notes",
-        "Date Added"
+        'Name',
+        'Producer',
+        'Vintage',
+        'Type',
+        'Country',
+        'Region',
+        'Grapes',
+        'ABV',
+        'Body',
+        'Price (THB)',
+        'Tasting Notes',
+        'Winemaking Philosophy',
+        'Viticulture',
+        'Date Added',
       ];
-
       const escapeCSV = (value: any): string => {
         if (value === null || value === undefined) return '""';
         const str = Array.isArray(value) ? value.join('; ') : String(value);
         return `"${str.replace(/"/g, '""')}"`;
       };
-
       const rows = bottles.map(b => [
         escapeCSV(b.name),
         escapeCSV(b.producer),
@@ -103,86 +119,68 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         escapeCSV(b.country || ''),
         escapeCSV(b.region || ''),
         escapeCSV(b.grape || []),
+        escapeCSV(b.abv || ''),
+        escapeCSV(b.body || ''),
         escapeCSV(b.price || 0),
-        escapeCSV(b.appearance || ''),
-        escapeCSV(b.nose || ''),
-        escapeCSV(b.palate || ''),
-        escapeCSV(b.finish || ''),
-        escapeCSV(b.foodPairing || []),
-        escapeCSV(b.winemakingPhilosophy || ''),
+        escapeCSV(b.tastingSummary || b.tastingNotes || ''),
+        escapeCSV(b.winemaking || b.winemakingPhilosophy || ''),
         escapeCSV(b.viticulture || ''),
-        escapeCSV(b.tastingNotes || ''),
-        escapeCSV(new Date(b.dateAdded).toISOString().slice(0, 10))
+        escapeCSV(new Date(b.dateAdded).toISOString().slice(0, 10)),
       ]);
-
       const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `cellar-wines-export-${dateStr}.csv`;
+      a.download = `cellar-wines-export-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("Export CSV error:", err);
+      console.error('Export CSV error:', err);
     }
   };
 
-  // Helper: Import Backup JSON
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (evt) => {
       try {
-        const content = evt.target?.result as string;
-        const parsed = JSON.parse(content);
-        
+        const parsed = JSON.parse(evt.target?.result as string);
         let importedBottles: WineBottle[] = [];
         let importedGrapes: GrapeVariety[] = [];
-
         if (Array.isArray(parsed)) {
           importedBottles = parsed;
         } else if (parsed && typeof parsed === 'object') {
           if (Array.isArray(parsed.bottles)) importedBottles = parsed.bottles;
           if (Array.isArray(parsed.grapes)) importedGrapes = parsed.grapes;
         }
-
         if (importedBottles.length === 0 && importedGrapes.length === 0) {
           setImportStatus({
             type: 'error',
-            message: "The uploaded file does not contain valid cellar bottles or grape varieties."
+            message: 'The uploaded file does not contain valid cellar bottles or grape varieties.',
           });
           setTimeout(() => setImportStatus(null), 5000);
           return;
         }
-
-        if (onImportBackup) {
-          onImportBackup({ bottles: importedBottles, grapes: importedGrapes });
-        }
-
+        onImportBackup?.({ bottles: importedBottles, grapes: importedGrapes });
         setImportStatus({
           type: 'success',
-          message: `Successfully restored backup: ${importedBottles.length} bottles and ${importedGrapes.length} grape varieties.`
+          message: `Restored ${importedBottles.length} bottles and ${importedGrapes.length} grape guides.`,
         });
         setTimeout(() => setImportStatus(null), 5000);
-      } catch (err: any) {
-        console.error("Failed to parse backup JSON:", err);
+      } catch {
         setImportStatus({
           type: 'error',
-          message: "Invalid JSON backup file. Please verify file integrity."
+          message: 'Invalid JSON backup file. Please verify file integrity.',
         });
         setTimeout(() => setImportStatus(null), 5000);
       }
     };
     reader.readAsText(file);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
@@ -191,152 +189,255 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
-      className="space-y-8"
+      className="space-y-10"
     >
-      {/* Header */}
-      <div className="space-y-1">
-        <span className="text-[10px] uppercase tracking-widest font-bold bg-[#722F37]/10 text-[#722F37] border border-[#722F37]/20 px-3 py-1 rounded-full inline-block">
-          Sommelier Profile & Insights
-        </span>
-        <h1 className="text-3xl md:text-4xl font-serif font-bold text-stone-900 tracking-tight">
-          Private Reserve & Analytics
-        </h1>
-        <p className="text-xs text-stone-600 max-w-lg">
-          Manage your sommelier account, cloud synchronization, and explore valuation and growth analytics.
-        </p>
-      </div>
-
-      {/* Profile Card */}
-      <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.04)] relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-[#EBE7DF]">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-[#722F37]/10 border-2 border-[#722F37]/30 flex items-center justify-center text-[#722F37] overflow-hidden shrink-0 shadow-inner">
-              {user?.photoURL ? (
-                <img src={user.photoURL} alt={user.displayName || 'User'} className="w-full h-full object-cover" />
-              ) : (
-                <Wine size={28} />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-xl font-serif font-bold text-stone-900">
-                  {user?.displayName || 'Connoisseur Reserve'}
-                </h3>
-                <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                  Grand Cru Member
-                </span>
-              </div>
-              <p className="text-xs text-stone-500 mt-0.5">
-                {user?.email || 'Local Reserve • Sync available'}
-              </p>
-            </div>
-          </div>
-
-          <div className="shrink-0 flex items-center gap-3">
-            {user ? (
-              <button
-                onClick={onLogout}
-                className="flex items-center gap-2 px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl text-xs font-semibold tracking-wider transition-colors cursor-pointer"
-              >
-                <LogOut size={14} />
-                <span>Sign Out</span>
-              </button>
+      {/* Editorial Profile Header */}
+      <section className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[#191919]">
+        <div className="flex items-center gap-5">
+          <div className="w-16 h-16 bg-[#F8F6F2] border border-[#E5E2DC] flex items-center justify-center text-[#191919] overflow-hidden shrink-0">
+            {user?.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={user.displayName || 'Collector'}
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
             ) : (
-              <button
-                onClick={onLogin}
-                className="flex items-center gap-2 px-5 py-2.5 bg-[#722F37] hover:bg-[#5c242c] text-white rounded-xl text-xs font-semibold uppercase tracking-wider transition-all shadow-sm active:scale-[0.98] cursor-pointer"
-              >
-                <LogIn size={14} />
-                <span>Sync with Google</span>
-              </button>
+              <Wine size={26} strokeWidth={1.5} className="text-[#8F1D2C]" />
             )}
           </div>
-        </div>
-
-        {/* Quick Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-6">
-          <div className="p-4 bg-[#FAF8F5] rounded-xl border border-[#EBE7DF]">
-            <p className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1.5">
-              <Wine size={12} className="text-[#722F37]" />
-              Total Bottles
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C11D38]">
+              Collector Profile · {user ? 'Cloud Synced' : 'Local Reserve'}
             </p>
-            <p className="text-2xl font-serif font-bold text-stone-900 mt-1">{bottles.length}</p>
-          </div>
-          <div className="p-4 bg-[#FAF8F5] rounded-xl border border-[#EBE7DF]">
-            <p className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1.5">
-              <DollarSign size={12} className="text-emerald-600" />
-              Estimated Value
-            </p>
-            <p className="text-2xl font-serif font-bold text-stone-900 mt-1">฿{totalValue.toLocaleString()}</p>
-          </div>
-          <div className="p-4 bg-[#FAF8F5] rounded-xl border border-[#EBE7DF]">
-            <p className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1.5">
-              <Award size={12} className="text-amber-600" />
-              Cellar Tier
-            </p>
-            <p className="text-xl font-serif font-bold text-stone-900 mt-1">Premier Cru</p>
-          </div>
-          <div className="p-4 bg-[#FAF8F5] rounded-xl border border-[#EBE7DF]">
-            <p className="text-[10px] uppercase font-semibold text-stone-500 tracking-wider flex items-center gap-1.5">
-              <Sparkles size={12} className="text-purple-600" />
-              Google Cloud Sync
-            </p>
-            <p className="text-xs font-semibold text-stone-800 mt-2 flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${user ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-              {user ? 'Cloud Active' : 'Offline Storage'}
+            <h1 className="text-3xl sm:text-4xl font-serif font-bold text-[#191919] tracking-tight leading-none">
+              {user?.displayName || 'Personal Cellar'}
+            </h1>
+            <p className="text-xs font-mono text-[#6B6560]">
+              {user?.email || 'Sign in with Google to synchronize across devices'}
             </p>
           </div>
         </div>
-      </div>
 
-      {/* FEATURE 2: Cellar Backup & Portable Export Section */}
-      <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 md:p-8 shadow-[0_2px_12px_rgba(28,25,23,0.04)] space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EBE7DF]">
-          <div className="flex items-center gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#722F37]/10 border border-[#722F37]/20 flex items-center justify-center text-[#722F37] shrink-0">
-              <ShieldCheck size={22} />
+        <div className="shrink-0">
+          {user ? (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#E5E2DC] hover:border-[#191919] bg-white text-[#191919] text-xs font-bold uppercase tracking-[0.1em] rounded-[2px] transition-colors cursor-pointer"
+            >
+              <LogOut size={14} />
+              <span>Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onLogin}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#C11D38] hover:bg-[#9E162D] text-white text-xs font-bold uppercase tracking-[0.1em] rounded-[2px] transition-colors cursor-pointer"
+            >
+              <LogIn size={14} />
+              <span>Sign in with Google</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Hairline KPI Strip */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 border-y border-l border-[#E5E2DC] bg-white">
+        {[
+          { label: 'Total Bottles', value: bottles.length.toString(), color: '#8F1D2C' },
+          { label: 'Estimated Value', value: `฿${totalValue.toLocaleString()}`, color: '#C4A23E' },
+          { label: 'Countries', value: distinctCountries.toString(), color: '#5FA8AC' },
+          { label: 'Grape Guides', value: grapes.length.toString(), color: '#D97828' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="relative p-5 md:p-6 border-r border-[#E5E2DC] border-b lg:border-b-0"
+          >
+            <span
+              className="absolute top-0 left-0 right-0 h-[3px]"
+              style={{ backgroundColor: stat.color }}
+              aria-hidden="true"
+            />
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#6B6560]">
+              {stat.label}
+            </p>
+            <p className="text-2xl sm:text-3xl font-serif font-bold text-[#191919] mt-2 tabular-nums">
+              {stat.value}
+            </p>
+          </div>
+        ))}
+      </section>
+
+      {/* Cellar Analytics Charts */}
+      {bottles.length > 0 && (
+        <section className="space-y-6">
+          <div className="border-b border-[#E5E2DC] pb-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C11D38] mb-1">
+              Visual Breakdown
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#191919]">
+              Cellar Analytics
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Style Composition */}
+            <div className="bg-white border border-[#E5E2DC] p-6 space-y-4">
+              <div className="border-b border-[#E5E2DC] pb-3">
+                <h3 className="text-lg font-serif font-bold text-[#191919]">By Wine Style</h3>
+                <p className="text-xs text-[#6B6560]">Share of your collection by classification</p>
+              </div>
+              <div className="h-[260px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={typeData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={62}
+                      outerRadius={88}
+                      paddingAngle={2}
+                      dataKey="value"
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    >
+                      {typeData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={WINE_TYPE_CONFIG[entry.name]?.hex || WF_CHART_COLORS[index % WF_CHART_COLORS.length]}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<CustomTooltip />} />
+                    <Legend wrapperStyle={{ fontSize: '11px', fontWeight: '600', paddingTop: '10px', color: '#191919' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-            <div>
-              <h3 className="text-lg font-serif font-bold text-stone-900">
-                Cellar Backup & Data Safety
-              </h3>
-              <p className="text-xs text-stone-500">
-                Export complete snapshots of your {bottles.length} cellar bottles or restore from a backup file.
-              </p>
+
+            {/* Top Regions */}
+            <div className="bg-white border border-[#E5E2DC] p-6 space-y-4">
+              <div className="border-b border-[#E5E2DC] pb-3">
+                <h3 className="text-lg font-serif font-bold text-[#191919]">Top Regions</h3>
+                <p className="text-xs text-[#6B6560]">Most represented appellations</p>
+              </div>
+              <div className="h-[260px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={regionData} layout="vertical" margin={{ left: 10, right: 24 }}>
+                    <XAxis type="number" hide />
+                    <YAxis
+                      dataKey="name"
+                      type="category"
+                      stroke="#191919"
+                      fontSize={11}
+                      fontWeight={600}
+                      tickLine={false}
+                      axisLine={false}
+                      width={100}
+                    />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Bar dataKey="value" name="Bottles" fill="#8F1D2C" radius={[0, 2, 2, 0]} barSize={16} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full self-start sm:self-auto">
-            Zero Data Loss Guarantee
-          </span>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Top Varieties */}
+            <div className="bg-white border border-[#E5E2DC] p-6 space-y-4">
+              <div className="border-b border-[#E5E2DC] pb-3">
+                <h3 className="text-lg font-serif font-bold text-[#191919]">Top Varieties</h3>
+                <p className="text-xs text-[#6B6560]">Most frequent grapes</p>
+              </div>
+              <div className="divide-y divide-[#E5E2DC]">
+                {topVarietals.slice(0, 6).map((v, i) => (
+                  <div key={v.name} className="flex items-center justify-between py-3">
+                    <div className="flex items-baseline gap-3 min-w-0">
+                      <span className="font-mono text-xs font-bold text-[#C11D38] tabular-nums">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <span className="font-serif font-bold text-sm text-[#191919] truncate">
+                        {v.name}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-[#6B6560] tabular-nums shrink-0 pl-2">
+                      {v.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Growth Chart */}
+            <div className="bg-white border border-[#E5E2DC] p-6 space-y-4 lg:col-span-2">
+              <div className="border-b border-[#E5E2DC] pb-3">
+                <h3 className="text-lg font-serif font-bold text-[#191919]">Collection Growth</h3>
+                <p className="text-xs text-[#6B6560]">Bottles added over time</p>
+              </div>
+              <div className="h-[260px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={cellarGrowthData} margin={{ top: 12, right: 20, left: 0, bottom: 5 }}>
+                    <CartesianGrid strokeDasharray="2 4" stroke="#E5E2DC" vertical={false} />
+                    <XAxis dataKey="name" stroke="#6B6560" fontSize={11} tickLine={false} axisLine={false} dy={5} />
+                    <YAxis stroke="#6B6560" fontSize={11} tickLine={false} axisLine={false} dx={-5} />
+                    <Tooltip content={<CustomTooltip />} />
+                    <Line
+                      type="monotone"
+                      dataKey="count"
+                      name="Bottles"
+                      stroke="#C11D38"
+                      strokeWidth={2.5}
+                      dot={{ r: 3.5, fill: '#C11D38', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      activeDot={{ r: 6, fill: '#191919' }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Backup & Export Section */}
+      <section className="bg-[#F8F6F2] border border-[#E5E2DC] p-6 sm:p-8 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#E5E2DC] pb-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#C11D38] mb-1">
+              Data Portability
+            </p>
+            <h3 className="text-xl font-serif font-bold text-[#191919]">
+              Cellar Backup &amp; Export
+            </h3>
+          </div>
+          <p className="text-xs text-[#6B6560]">
+            Download snapshots or restore a previous archive
+          </p>
         </div>
 
-        {/* Action Buttons Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          {/* Export JSON */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
             onClick={handleExportJSON}
-            className="flex items-center justify-center gap-2 p-3.5 bg-[#FAF8F5] hover:bg-[#FDF2F4] text-stone-800 hover:text-[#722F37] border border-[#E6DFD5] hover:border-[#F5C2CB] rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer group active:scale-98"
+            className="flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-[#191919] hover:text-white text-[#191919] border border-[#E5E2DC] hover:border-[#191919] rounded-[2px] text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
           >
-            <FileText size={16} className="text-[#722F37] group-hover:scale-110 transition-transform" />
-            <span>Export Cellar as JSON</span>
+            <FileText size={15} />
+            <span>Export JSON</span>
           </button>
 
-          {/* Export CSV */}
           <button
             type="button"
             onClick={handleExportCSV}
-            className="flex items-center justify-center gap-2 p-3.5 bg-[#FAF8F5] hover:bg-[#FDF2F4] text-stone-800 hover:text-[#722F37] border border-[#E6DFD5] hover:border-[#F5C2CB] rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer group active:scale-98"
+            className="flex items-center justify-center gap-2 py-3 px-4 bg-white hover:bg-[#191919] hover:text-white text-[#191919] border border-[#E5E2DC] hover:border-[#191919] rounded-[2px] text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
           >
-            <FileSpreadsheet size={16} className="text-[#722F37] group-hover:scale-110 transition-transform" />
-            <span>Export Cellar as CSV</span>
+            <FileSpreadsheet size={15} />
+            <span>Export CSV</span>
           </button>
 
-          {/* Import Backup */}
-          <label className="flex items-center justify-center gap-2 p-3.5 bg-[#722F37] hover:bg-[#5A1E24] text-white rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer group active:scale-98">
-            <Upload size={16} className="group-hover:scale-110 transition-transform" />
-            <span>Import Backup (.json)</span>
+          <label className="flex items-center justify-center gap-2 py-3 px-4 bg-[#C11D38] hover:bg-[#9E162D] text-white rounded-[2px] text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer">
+            <Upload size={15} />
+            <span>Import JSON</span>
             <input
               ref={fileInputRef}
               type="file"
@@ -347,163 +448,29 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </label>
         </div>
 
-        {/* Import Status Feedback */}
         {importStatus && (
           <div
-            className={`p-3.5 rounded-xl text-xs font-medium flex items-center gap-2 ${
+            className={`p-3.5 text-xs font-medium flex items-center gap-2 border ${
               importStatus.type === 'success'
-                ? 'bg-emerald-50 border border-emerald-200 text-emerald-900'
-                : 'bg-red-50 border border-red-200 text-red-900'
+                ? 'bg-[#EFF5F1] border-[#C3DBCB] text-[#1E4A2F]'
+                : 'bg-[#F8F1F2] border-[#E5CCD0] text-[#8F1D2C]'
             }`}
           >
-            {importStatus.type === 'success' ? (
-              <Check size={16} className="text-emerald-700 shrink-0" />
-            ) : (
-              <AlertCircle size={16} className="text-red-700 shrink-0" />
-            )}
+            {importStatus.type === 'success' ? <Check size={15} /> : <AlertCircle size={15} />}
             <span>{importStatus.message}</span>
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Stevenson Reserve Plaque */}
-      <div className="bg-gradient-to-br from-amber-50/70 via-[#FDFBF7] to-amber-50/40 border border-amber-200/80 rounded-2xl p-6 md:p-8 shadow-sm relative overflow-hidden">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-xl bg-amber-100/80 border border-amber-300 flex items-center justify-center text-amber-800 shrink-0 shadow-inner">
-            <Quote size={20} />
-          </div>
-          <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-widest font-bold text-amber-800">
-              The Stevenson Reserve Plaque
-            </p>
-            <blockquote className="font-serif italic text-lg md:text-xl text-stone-800 leading-relaxed">
-              "Wine is bottled poetry."
-            </blockquote>
-            <p className="text-xs uppercase tracking-wider font-semibold text-[#722F37]">
-              — Robert Louis Stevenson
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Cellar Analytics Charts */}
-      {bottles.length > 0 && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Cellar by Type */}
-            <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 shadow-sm space-y-4">
-              <div>
-                <h3 className="text-lg font-serif font-bold text-stone-900">Cellar Composition</h3>
-                <p className="text-[10px] uppercase font-semibold tracking-wider text-stone-400">Distribution by wine style</p>
-              </div>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={typeData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={65}
-                      outerRadius={85}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {typeData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={WINE_TYPE_CONFIG[entry.name as any]?.hex || colors[index % colors.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend wrapperStyle={{ fontSize: '11px', fontWeight: '500', paddingTop: '10px', color: '#57534E' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            {/* Top Regions */}
-            <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 shadow-sm space-y-4">
-              <div>
-                <h3 className="text-lg font-serif font-bold text-stone-900">Top Regions</h3>
-                <p className="text-[10px] uppercase font-semibold tracking-wider text-stone-400">Most represented origins</p>
-              </div>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={regionData} layout="vertical" margin={{ left: 10, right: 30 }}>
-                    <XAxis type="number" hide />
-                    <YAxis
-                      dataKey="name"
-                      type="category"
-                      stroke="#78716C"
-                      fontSize={11}
-                      fontWeight={500}
-                      tickLine={false}
-                      axisLine={false}
-                      width={90}
-                    />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="value" name="Bottles" fill="#722F37" radius={[0, 6, 6, 0]} barSize={18} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-
-          {/* Growth & Varietals */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Popular Varieties */}
-            <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 shadow-sm space-y-4 lg:col-span-1">
-              <div>
-                <h3 className="text-lg font-serif font-bold text-stone-900">Top Varieties</h3>
-                <p className="text-[10px] uppercase font-semibold tracking-wider text-stone-400">Most collected grapes</p>
-              </div>
-              <div className="space-y-2.5">
-                {topVarietals.slice(0, 5).map((v, i) => (
-                  <div key={v.name} className="flex justify-between items-center p-3 bg-[#FAF8F5] border border-[#EBE7DF] rounded-xl">
-                    <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono font-bold text-[#722F37] bg-[#722F37]/10 w-6 h-6 rounded-lg flex items-center justify-center">
-                        {i + 1}
-                      </span>
-                      <div>
-                        <p className="text-xs font-serif font-semibold text-stone-900">{v.name}</p>
-                        <p className="text-[9px] uppercase font-medium text-stone-500">{v.count} bottles</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Cellar Growth Chart */}
-            <div className="bg-white border border-[#EBE7DF] rounded-2xl p-6 shadow-sm space-y-4 lg:col-span-2">
-              <div>
-                <h3 className="text-lg font-serif font-bold text-stone-900">Cellar Growth</h3>
-                <p className="text-[10px] uppercase font-semibold tracking-wider text-stone-400">Bottles cataloged over time</p>
-              </div>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={cellarGrowthData} margin={{ top: 15, right: 20, left: 0, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#EBE7DF" vertical={false} />
-                    <XAxis dataKey="name" stroke="#78716C" fontSize={10} fontWeight={500} tickLine={false} axisLine={false} dy={5} />
-                    <YAxis stroke="#78716C" fontSize={10} fontWeight={500} tickLine={false} axisLine={false} dx={-5} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Line
-                      type="monotone"
-                      dataKey="count"
-                      name="Bottles"
-                      stroke="#722F37"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: '#722F37', stroke: '#FFFFFF', strokeWidth: 2 }}
-                      activeDot={{ r: 6, fill: '#800020' }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Editorial Quote */}
+      <blockquote className="border-y border-[#191919] py-8 text-center space-y-2">
+        <p className="font-serif italic text-2xl sm:text-3xl text-[#191919]">
+          “Wine is bottled poetry.”
+        </p>
+        <footer className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B6560]">
+          — Robert Louis Stevenson
+        </footer>
+      </blockquote>
     </motion.div>
   );
 };

@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Edit2, MapPin, Sparkles, Utensils, BookOpen, Compass, ShieldCheck } from 'lucide-react';
+import { X, Edit2 } from 'lucide-react';
 import { GrapeVariety } from '../types';
+import { GrapeStructureBars } from './TasteProfileMeters';
 
 interface GrapeDetailModalProps {
   grape: GrapeVariety | null;
@@ -14,42 +15,37 @@ export const GrapeDetailModal: React.FC<GrapeDetailModalProps> = ({
   grape,
   isOpen,
   onClose,
-  onEdit
+  onEdit,
 }) => {
   if (!isOpen || !grape) return null;
 
   const isRed = grape.type === 'Red';
+  const bandColor = isRed ? '#8F1D2C' : '#C4A23E';
 
   return (
     <AnimatePresence>
-      <div 
+      <div
         onClick={onClose}
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#191919]/55"
       >
         <motion.div
           onClick={(e) => e.stopPropagation()}
-          initial={{ opacity: 0, scale: 0.96, y: 15 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 15 }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="w-full max-w-xl bg-[#FBF9F5] border border-[#EBE7DF] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-stone-900"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          className="w-full max-w-2xl bg-white border border-[#E5E2DC] flex flex-col max-h-[90vh] overflow-hidden text-[#191919]"
         >
-          {/* Header */}
-          <div className="p-5 md:p-6 bg-white border-b border-[#EBE7DF] flex items-start justify-between gap-4">
-            <div className="space-y-1 min-w-0 flex-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`text-[10px] uppercase tracking-wider font-bold px-3 py-0.5 rounded-full border ${
-                  isRed 
-                    ? 'bg-[#FDF2F4] text-[#800020] border-[#F5C2CB]' 
-                    : 'bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]'
-                }`}>
-                  {isRed ? '🍷 RED GRAPE VARIETY' : '🥂 WHITE GRAPE VARIETY'}
-                </span>
-                <span className="text-[10px] text-stone-400 font-mono uppercase tracking-wider">
-                  Ampelography Dossier
-                </span>
-              </div>
-              <h2 className="text-2xl md:text-3xl font-serif font-bold text-[#5A1E24] tracking-tight">
+          {/* Solid Wine Folly Poster Header Band */}
+          <div
+            className="p-6 sm:p-8 text-white flex items-start justify-between gap-4 shrink-0"
+            style={{ backgroundColor: bandColor }}
+          >
+            <div className="space-y-1.5 min-w-0 flex-1">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/85">
+                {isRed ? 'Red Grape Variety' : 'White Grape Variety'} · {grape.skin || 'Classic Skin'}
+              </p>
+              <h2 className="text-3xl sm:text-4xl font-serif font-bold text-white leading-tight tracking-tight">
                 {grape.name}
               </h2>
             </div>
@@ -61,7 +57,7 @@ export const GrapeDetailModal: React.FC<GrapeDetailModalProps> = ({
                   onClose();
                   onEdit(grape);
                 }}
-                className="p-2 rounded-xl border border-[#E5E0D8] bg-[#F7F5F0] hover:bg-[#EBE7DF] text-stone-700 hover:text-stone-900 transition-all cursor-pointer shadow-xs flex items-center gap-1.5 text-xs font-semibold"
+                className="h-9 px-3 bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold uppercase tracking-[0.08em] rounded-[2px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Edit Variety"
               >
                 <Edit2 size={13} />
@@ -70,126 +66,98 @@ export const GrapeDetailModal: React.FC<GrapeDetailModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 bg-[#F7F5F0] hover:bg-[#EBE7DF] rounded-xl border border-[#E5E0D8] text-stone-600 hover:text-stone-900 transition-all cursor-pointer shadow-xs"
-                aria-label="Close modal"
+                className="w-9 h-9 bg-white/15 hover:bg-white/25 text-white rounded-[2px] inline-flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Close guide"
               >
                 <X size={16} />
               </button>
             </div>
           </div>
 
-          {/* Scrollable Content Body */}
-          <div className="p-5 md:p-6 overflow-y-auto space-y-5 custom-scrollbar">
-            {/* Structural Key Traits Metric Grid */}
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 p-3.5 bg-white border border-[#EBE7DF] rounded-2xl shadow-xs text-center">
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-bold text-stone-400 tracking-wider">Skin</span>
-                <p className="text-xs font-bold text-stone-800 truncate">{grape.skin || '—'}</p>
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-bold text-stone-400 tracking-wider">Body</span>
-                <p className="text-xs font-bold text-stone-800 truncate">{grape.body || '—'}</p>
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-bold text-stone-400 tracking-wider">Acidity</span>
-                <p className="text-xs font-bold text-stone-800 truncate">{grape.acidity || '—'}</p>
-              </div>
-              <div className="space-y-0.5">
-                <span className="text-[9px] uppercase font-bold text-stone-400 tracking-wider">Tannin</span>
-                <p className="text-xs font-bold text-stone-800 truncate">{grape.tannin || (isRed ? 'Medium' : 'None')}</p>
-              </div>
-              <div className="space-y-0.5 col-span-2 sm:col-span-1">
-                <span className="text-[9px] uppercase font-bold text-stone-400 tracking-wider">Sweetness</span>
-                <p className="text-xs font-bold text-stone-800 truncate">{grape.sweetness || 'Dry'}</p>
-              </div>
-            </div>
+          {/* Body */}
+          <div className="p-6 sm:p-8 overflow-y-auto space-y-7 custom-scrollbar">
+            {/* Structural Infographic Meters */}
+            <section className="space-y-4">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#191919] border-b border-[#E5E2DC] pb-2">
+                Structural Profile
+              </h4>
+              <GrapeStructureBars
+                type={grape.type}
+                body={grape.body}
+                acidity={grape.acidity}
+                tannin={grape.tannin}
+                sweetness={grape.sweetness}
+              />
+            </section>
 
-            {/* Geographical Origins */}
+            {/* Primary Regions */}
             {Array.isArray(grape.locations) && grape.locations.length > 0 && (
-              <div className="p-4 bg-white border border-[#EBE7DF] rounded-2xl space-y-2 shadow-xs">
-                <h4 className="text-xs uppercase font-bold text-[#722F37] tracking-wider flex items-center gap-1.5">
-                  <MapPin size={13} /> Major Terroirs & Geographical Regions
+              <section className="pt-5 border-t border-[#E5E2DC] space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: bandColor }}>
+                  Key Growing Regions
                 </h4>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {grape.locations.map((loc, i) => (
-                    <span 
-                      key={i} 
-                      className="px-3 py-1 bg-[#FAF8F5] border border-[#E6DFD5] text-stone-800 text-xs font-semibold rounded-xl"
-                    >
-                      {loc}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                <p className="text-sm font-semibold text-[#191919] leading-relaxed">
+                  {grape.locations.join(' · ')}
+                </p>
+              </section>
             )}
 
-            {/* Aroma & Flavor Profile */}
+            {/* Aroma & Flavor */}
             {grape.aromaFlavor && (
-              <div className="p-4 bg-white border border-[#EBE7DF] rounded-2xl space-y-1.5 shadow-xs">
-                <h4 className="text-xs uppercase font-bold text-[#CA8A04] tracking-wider flex items-center gap-1.5">
-                  <Sparkles size={13} /> Sensory Profile & Aromatics
+              <section className="py-5 border-y border-[#E5E2DC] space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: bandColor }}>
+                  Aroma &amp; Flavor Notes
                 </h4>
-                <p className="text-xs text-stone-800 font-medium leading-relaxed italic">
-                  "{grape.aromaFlavor}"
+                <p className="font-serif italic text-base sm:text-lg text-[#191919] leading-relaxed">
+                  “{grape.aromaFlavor}”
                 </p>
-              </div>
+              </section>
             )}
 
-            {/* Viticultural & Terroir Characteristics */}
+            {/* Viticulture & Aging */}
             {grape.otherNotes && (
-              <div className="p-4 bg-white border border-[#EBE7DF] rounded-2xl space-y-1.5 shadow-xs">
-                <h4 className="text-xs uppercase font-bold text-stone-700 tracking-wider flex items-center gap-1.5">
-                  <BookOpen size={13} /> Viticultural Characteristics & Aging Potential
+              <section className="space-y-1.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#191919]">
+                  Viticulture &amp; Aging
                 </h4>
-                <p className="text-xs text-stone-700 leading-relaxed">
-                  {grape.otherNotes}
-                </p>
-              </div>
+                <p className="text-sm text-[#191919] leading-relaxed">{grape.otherNotes}</p>
+              </section>
             )}
 
-            {/* Additional Ampelography Notes */}
+            {/* History & Notes */}
             {grape.additionalNotes && (
-              <div className="p-4 bg-[#FAF8F5] border border-[#E6DFD5] rounded-2xl space-y-1.5 shadow-xs">
-                <h4 className="text-xs uppercase font-bold text-stone-600 tracking-wider flex items-center gap-1.5">
-                  <Compass size={13} /> Historical Origin & Ampelography Trivia
+              <section className="pt-4 border-t border-[#E5E2DC] space-y-1.5">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6B6560]">
+                  Origin &amp; Notes
                 </h4>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  {grape.additionalNotes}
-                </p>
-              </div>
+                <p className="text-sm text-[#6B6560] leading-relaxed">{grape.additionalNotes}</p>
+              </section>
             )}
 
             {/* Food Pairings */}
             {Array.isArray(grape.foodPairing) && grape.foodPairing.length > 0 && (
-              <div className="p-4 bg-[#FFFBEB] border border-amber-200 rounded-2xl space-y-2 shadow-xs">
-                <h4 className="text-xs uppercase font-bold text-amber-900 tracking-wider flex items-center gap-1.5">
-                  <Utensils size={13} className="text-amber-700" /> Sommelier Gastronomy Pairings
+              <section className="pt-4 border-t border-[#E5E2DC] space-y-2">
+                <h4 className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: bandColor }}>
+                  Food Pairings
                 </h4>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {grape.foodPairing.map((pairing, i) => (
-                    <span 
-                      key={i} 
-                      className="px-3 py-1 bg-white border border-amber-300 text-amber-950 text-xs font-semibold rounded-xl shadow-xs"
-                    >
-                      {pairing}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                <p className="text-sm font-medium text-[#191919] leading-relaxed">
+                  {grape.foodPairing.join(' · ')}
+                </p>
+              </section>
             )}
           </div>
 
           {/* Footer */}
-          <div className="p-4 bg-[#FAF8F5] border-t border-[#EBE7DF] flex items-center justify-between">
-            <span className="text-[11px] text-stone-400 font-medium">
-              Registered Grape Variety
+          <div className="px-6 sm:px-8 py-4 bg-[#F8F6F2] border-t border-[#E5E2DC] flex items-center justify-between shrink-0">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#6B6560]">
+              Grape Variety Guide
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 bg-[#722F37] hover:bg-[#5C242C] text-white rounded-xl text-xs uppercase tracking-wider font-semibold shadow-xs transition-all cursor-pointer"
+              className="px-5 py-2 bg-[#191919] hover:bg-[#C11D38] text-white rounded-[2px] text-xs font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer"
             >
-              Close Dossier
+              Close
             </button>
           </div>
         </motion.div>

@@ -18,7 +18,7 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   onAddNewWine,
   onOpenAddModal,
   wineCount,
-  totalBottles
+  totalBottles,
 }) => {
   const handleAdd = () => {
     if (onAddNewWine) {
@@ -31,45 +31,44 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
   const count = wineCount ?? totalBottles ?? 0;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EBE7DF] shadow-[0_-4px_20px_rgba(28,25,23,0.06)] px-4 py-2 pointer-events-auto">
-      <div className="max-w-md mx-auto flex items-center justify-between relative">
+    <nav
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-[#E5E2DC] pointer-events-auto"
+      aria-label="Mobile navigation"
+    >
+      <div className="h-full max-w-lg mx-auto px-2 grid grid-cols-5 items-center">
         {/* 1: Home */}
         <button
           type="button"
           onClick={() => onSelectTab('home')}
-          className={`flex-1 flex flex-col items-center justify-center py-1 transition-all cursor-pointer ${
-            currentTab === 'home'
-              ? 'text-[#722F37] font-semibold scale-105'
-              : 'text-stone-400 hover:text-stone-700'
+          className={`flex flex-col items-center justify-center h-full gap-1 transition-colors cursor-pointer ${
+            currentTab === 'home' ? 'text-[#C11D38]' : 'text-[#6B6560] hover:text-[#191919]'
           }`}
         >
-          <HomeIcon size={20} strokeWidth={currentTab === 'home' ? 2.5 : 1.8} />
-          <span className="text-[10px] mt-1 tracking-tight font-sans font-medium">Home</span>
+          <HomeIcon size={19} strokeWidth={currentTab === 'home' ? 2.4 : 1.7} />
+          <span className="text-[10px] font-sans font-semibold tracking-wide">Home</span>
         </button>
 
         {/* 2: My Wines */}
         <button
           type="button"
           onClick={() => onSelectTab('cellar')}
-          className={`flex-1 flex flex-col items-center justify-center py-1 transition-all relative cursor-pointer ${
-            currentTab === 'cellar'
-              ? 'text-[#722F37] font-semibold scale-105'
-              : 'text-stone-400 hover:text-stone-700'
+          className={`flex flex-col items-center justify-center h-full gap-1 transition-colors cursor-pointer ${
+            currentTab === 'cellar' ? 'text-[#C11D38]' : 'text-[#6B6560] hover:text-[#191919]'
           }`}
         >
           <div className="relative">
-            <Wine size={20} strokeWidth={currentTab === 'cellar' ? 2.5 : 1.8} />
+            <Wine size={19} strokeWidth={currentTab === 'cellar' ? 2.4 : 1.7} />
             {count > 0 && (
-              <span className="absolute -top-1 -right-2 px-1 py-0.2 bg-[#722F37] text-white text-[8px] font-bold rounded-full min-w-3.5 text-center leading-tight">
+              <span className="absolute -top-1.5 -right-2.5 text-[9px] font-mono font-bold text-[#C11D38] tabular-nums bg-white px-0.5 leading-none">
                 {count > 99 ? '99+' : count}
               </span>
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight font-sans font-medium">My Wines</span>
+          <span className="text-[10px] font-sans font-semibold tracking-wide">Wines</span>
         </button>
 
-        {/* 3: Center Floating '+' Add Button */}
-        <div className="flex-1 flex justify-center -translate-y-5 relative z-50">
+        {/* 3: Compact centered Add button */}
+        <div className="flex items-center justify-center h-full">
           <button
             type="button"
             onClick={(e) => {
@@ -77,11 +76,11 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
               e.stopPropagation();
               handleAdd();
             }}
-            className="w-14 h-14 rounded-full bg-[#722F37] hover:bg-[#5C242C] text-white shadow-[0_6px_20px_rgba(114,47,55,0.4)] active:scale-95 flex items-center justify-center border-4 border-[#FBF9F5] transition-all cursor-pointer group pointer-events-auto"
+            className="w-11 h-11 bg-[#C11D38] hover:bg-[#9E162D] active:scale-95 text-white rounded-[2px] flex items-center justify-center transition-colors cursor-pointer"
             title="New Cellar Entry"
             aria-label="Add new wine bottle"
           >
-            <Plus size={26} strokeWidth={2.5} className="group-hover:rotate-90 transition-transform duration-200" />
+            <Plus size={22} strokeWidth={2.4} />
           </button>
         </div>
 
@@ -89,28 +88,24 @@ export const BottomNavBar: React.FC<BottomNavBarProps> = ({
         <button
           type="button"
           onClick={() => onSelectTab('explore')}
-          className={`flex-1 flex flex-col items-center justify-center py-1 transition-all cursor-pointer ${
-            currentTab === 'explore'
-              ? 'text-[#722F37] font-semibold scale-105'
-              : 'text-stone-400 hover:text-stone-700'
+          className={`flex flex-col items-center justify-center h-full gap-1 transition-colors cursor-pointer ${
+            currentTab === 'explore' ? 'text-[#C11D38]' : 'text-[#6B6560] hover:text-[#191919]'
           }`}
         >
-          <Compass size={20} strokeWidth={currentTab === 'explore' ? 2.5 : 1.8} />
-          <span className="text-[10px] mt-1 tracking-tight font-sans font-medium">Explore</span>
+          <Compass size={19} strokeWidth={currentTab === 'explore' ? 2.4 : 1.7} />
+          <span className="text-[10px] font-sans font-semibold tracking-wide">Explore</span>
         </button>
 
         {/* 5: Profile */}
         <button
           type="button"
           onClick={() => onSelectTab('profile')}
-          className={`flex-1 flex flex-col items-center justify-center py-1 transition-all cursor-pointer ${
-            currentTab === 'profile'
-              ? 'text-[#722F37] font-semibold scale-105'
-              : 'text-stone-400 hover:text-stone-700'
+          className={`flex flex-col items-center justify-center h-full gap-1 transition-colors cursor-pointer ${
+            currentTab === 'profile' ? 'text-[#C11D38]' : 'text-[#6B6560] hover:text-[#191919]'
           }`}
         >
-          <UserIcon size={20} strokeWidth={currentTab === 'profile' ? 2.5 : 1.8} />
-          <span className="text-[10px] mt-1 tracking-tight font-sans font-medium">Profile</span>
+          <UserIcon size={19} strokeWidth={currentTab === 'profile' ? 2.4 : 1.7} />
+          <span className="text-[10px] font-sans font-semibold tracking-wide">Profile</span>
         </button>
       </div>
     </nav>

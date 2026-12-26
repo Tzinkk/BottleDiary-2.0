@@ -1,107 +1,102 @@
 import React from 'react';
-import { Search, Filter, Menu, User as UserIcon, X } from 'lucide-react';
+import { Menu, Plus } from 'lucide-react';
 import { User } from 'firebase/auth';
 
+export type HeaderNavView = 'home' | 'cellar' | 'explore' | 'grapes' | 'profile';
+
 interface TopHeaderProps {
-  user: User | null;
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  isFilterExpanded: boolean;
-  onToggleFilter: () => void;
+  user?: User | null;
+  currentView?: string;
+  onNavigate?: (view: HeaderNavView) => void;
+  onAddWine?: () => void;
   onOpenMenu: () => void;
+  // Optional legacy props kept for backwards compatibility
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+  isFilterExpanded?: boolean;
+  onToggleFilter?: () => void;
 }
 
+const NAV_ITEMS: { id: HeaderNavView; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'cellar', label: 'My Wines' },
+  { id: 'explore', label: 'Explore' },
+  { id: 'grapes', label: 'Grapes' },
+  { id: 'profile', label: 'Profile' },
+];
+
 export const TopHeader: React.FC<TopHeaderProps> = ({
-  user,
-  searchQuery,
-  onSearchChange,
-  isFilterExpanded,
-  onToggleFilter,
-  onOpenMenu
+  currentView = 'home',
+  onNavigate,
+  onAddWine,
+  onOpenMenu,
 }) => {
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  };
-
-  const displayName = user?.displayName ? user.displayName.split(' ')[0] : 'Collector';
-
   return (
-    <header className="w-full bg-[#FBF9F5] border-b border-[#EBE7DF] sticky top-0 z-30 px-4 md:px-8 py-3.5 backdrop-blur-md bg-[#FBF9F5]/90 transition-all">
-      <div className="max-w-6xl mx-auto flex flex-col gap-3">
-        {/* Top Row: User Greeting, Avatar & Menu */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            {user?.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt={displayName}
-                className="w-10 h-10 rounded-full border-2 border-[#722F37]/30 object-cover shadow-sm"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-[#722F37] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-                {displayName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <div>
-              <p className="text-xs uppercase tracking-wider font-semibold text-stone-500 font-sans">
-                {getGreeting()}
-              </p>
-              <h2 className="text-xl md:text-2xl font-serif font-bold text-stone-900 leading-tight">
-                {displayName}
-              </h2>
-            </div>
-          </div>
+    <header className="w-full bg-white/95 backdrop-blur-md border-b border-[#E5E2DC] sticky top-0 z-30">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <button
+          type="button"
+          onClick={() => onNavigate?.('home')}
+          className="flex items-center gap-2.5 shrink-0 whitespace-nowrap cursor-pointer group"
+        >
+          <span className="w-2.5 h-6 bg-[#C11D38] shrink-0" aria-hidden="true" />
+          <span className="font-serif font-bold text-xl tracking-tight text-[#191919] group-hover:text-[#C11D38] transition-colors">
+            Bottle Diary
+          </span>
+        </button>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F4] border border-[#F5C2CB] text-[#722F37] text-xs font-semibold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#722F37] animate-pulse" />
-              Private Reserve
-            </span>
-            <button
-              onClick={onOpenMenu}
-              className="p-2.5 rounded-xl border border-[#E5E0D8] bg-white hover:bg-[#F7F5F0] text-stone-700 transition-all shadow-sm active:scale-95 cursor-pointer"
-              title="Open Navigation Menu"
-            >
-              <Menu size={18} />
-            </button>
-          </div>
-        </div>
-
-        {/* Search Bar & Filter Toggle */}
-        <div className="flex items-center gap-2.5">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
-            <input
-              type="text"
-              placeholder="Search by wine name, varietal, estate, or region..."
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="w-full pl-11 pr-10 py-2.5 rounded-full bg-white border border-[#E5E0D8] text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-[#722F37] focus:ring-1 focus:ring-[#722F37]/30 shadow-[0_2px_8px_rgba(28,25,23,0.03)] transition-all font-sans"
-            />
-            {searchQuery && (
+        {/* Zone 2: Single-line Primary Navigation (desktop) */}
+        <nav className="hidden md:flex items-center gap-7" aria-label="Primary">
+          {NAV_ITEMS.map((item) => {
+            const isActive =
+              currentView === item.id ||
+              (item.id === 'home' && currentView === 'wine-of-the-day') ||
+              (item.id === 'explore' && currentView === 'tutor') ||
+              (item.id === 'profile' && currentView === 'stats');
+            return (
               <button
-                onClick={() => onSearchChange('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate?.(item.id)}
+                className={`relative h-16 inline-flex items-center text-[13px] font-sans tracking-wide whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? 'font-bold text-[#191919]'
+                    : 'font-medium text-[#6B6560] hover:text-[#191919]'
+                }`}
               >
-                <X size={15} />
+                {item.label}
+                {isActive && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C11D38]"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
-            )}
-          </div>
+            );
+          })}
+        </nav>
 
+        {/* Zone 3: Single Primary Action + Mobile Menu Trigger */}
+        <div className="flex items-center gap-3 shrink-0">
+          {onAddWine && (
+            <button
+              type="button"
+              onClick={onAddWine}
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 bg-[#C11D38] hover:bg-[#9E162D] text-white text-xs font-bold uppercase tracking-[0.08em] rounded-[2px] whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <Plus size={14} strokeWidth={2.5} />
+              Add Wine
+            </button>
+          )}
           <button
-            onClick={onToggleFilter}
-            className={`flex items-center gap-1.5 px-4 py-2.5 rounded-full border text-xs font-semibold uppercase tracking-wider transition-all shadow-sm cursor-pointer whitespace-nowrap ${
-              isFilterExpanded
-                ? 'bg-[#722F37] text-white border-[#722F37]'
-                : 'bg-white text-stone-700 border-[#E5E0D8] hover:bg-[#F7F5F0]'
-            }`}
+            type="button"
+            onClick={onOpenMenu}
+            className="w-10 h-10 inline-flex items-center justify-center border border-[#E5E2DC] hover:border-[#191919] bg-white text-[#191919] rounded-[2px] transition-colors cursor-pointer"
+            title="Open Navigation Menu"
+            aria-label="Open Navigation Menu"
           >
-            <Filter size={15} />
-            <span className="hidden sm:inline">{isFilterExpanded ? 'Hide' : 'Filters'}</span>
+            <Menu size={18} strokeWidth={1.8} />
           </button>
         </div>
       </div>

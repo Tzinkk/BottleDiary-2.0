@@ -1,18 +1,30 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Cinzel:wght@500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-serif: "Cinzel", "Playfair Display", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Outfit", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-wine-cream: #FBF9F5;
-  --color-wine-cream-dark: #F7F5F0;
-  --color-wine-bordeaux: #722F37;
-  --color-wine-ruby: #800020;
-  --color-wine-deep: #5E2229;
-  --color-wine-gold: #C5A059;
-  --color-wine-gold-light: #F4EBD9;
+  --color-wf-white: #FFFFFF;
+  --color-wf-paper: #F8F6F2;
+  --color-wf-paper-deep: #F2EFE9;
+  --color-wf-line: #E5E2DC;
+  --color-wf-line-strong: #D1CCC2;
+  --color-wf-ink: #191919;
+  --color-wf-stone: #6B6560;
+  --color-wf-crimson: #C11D38;
+  --color-wf-crimson-hover: #9E162D;
+
+  /* Compatibility aliases mapped to Wine Folly palette */
+  --color-wine-cream: #FFFFFF;
+  --color-wine-cream-dark: #F8F6F2;
+  --color-wine-bordeaux: #8F1D2C;
+  --color-wine-ruby: #C11D38;
+  --color-wine-deep: #6D1B2A;
+  --color-wine-gold: #C4A23E;
+  --color-wine-gold-light: #F8F6F2;
 }
 
 @layer base {
@@ -20,79 +32,127 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  html {
+    background-color: #FFFFFF;
+    color: #191919;
+  }
+
   body {
-    background-color: #FBF9F5;
-    color: #1C1917;
+    background-color: #FFFFFF;
+    color: #191919;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
-    selection-background-color: rgba(114, 47, 55, 0.2);
-    selection-color: #722F37;
+  }
+
+  ::selection {
+    background-color: rgba(193, 29, 56, 0.14);
+    color: #8F1D2C;
   }
 
   button, a, input, select, textarea, [role="button"] {
     touch-action: manipulation;
   }
 
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid #C11D38;
+    outline-offset: 2px;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
-    color: #1C1917;
+    color: #191919;
+    text-wrap: balance;
   }
 }
 
-/* --- Clean Luxury Light Cards & Panels --- */
+.wf-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E2DC;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.wf-card:hover {
+  border-color: #191919;
+}
+
+.wf-panel {
+  background: #F8F6F2;
+  border: 1px solid #E5E2DC;
+}
+
+.wf-btn-primary {
+  background-color: #C11D38;
+  color: #FFFFFF;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.wf-btn-primary:hover {
+  background-color: #9E162D;
+}
+
+.wf-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.wf-btn-ink {
+  background-color: #191919;
+  color: #FFFFFF;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.wf-btn-ink:hover {
+  background-color: #C11D38;
+}
+
+/* Refreshed compatibility classes */
 .card-light {
   background: #FFFFFF;
-  border: 1px solid #EBE7DF;
-  border-radius: 1rem;
-  box-shadow: 0 2px 12px rgba(28, 25, 23, 0.04);
-  transition: all 0.2s ease-out;
+  border: 1px solid #E5E2DC;
+  border-radius: 0.25rem;
+  transition: border-color 0.18s ease;
 }
 
 .card-light:hover {
-  border-color: #DCD6CA;
-  box-shadow: 0 6px 20px rgba(28, 25, 23, 0.07);
+  border-color: #B8B2A6;
 }
 
 .card-light-elevated {
   background: #FFFFFF;
-  border: 1px solid #EBE7DF;
-  border-radius: 1.25rem;
-  box-shadow: 0 8px 30px rgba(28, 25, 23, 0.06);
+  border: 1px solid #E5E2DC;
+  border-radius: 0.25rem;
 }
 
-/* --- Primary Burgundy Action Button --- */
 .btn-burgundy {
-  background-color: #722F37;
+  background-color: #C11D38;
   color: #FFFFFF;
-  border-radius: 0.75rem;
-  box-shadow: 0 4px 14px rgba(114, 47, 55, 0.25);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 0.25rem;
+  transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
 .btn-burgundy:hover {
-  background-color: #5E2229;
-  box-shadow: 0 6px 20px rgba(114, 47, 55, 0.35);
-  transform: translateY(-1px);
+  background-color: #9E162D;
 }
 
 .btn-burgundy:active {
-  transform: translateY(0px) scale(0.98);
+  transform: scale(0.98);
 }
 
-/* --- Floating Bottom Navigation --- */
 .nav-bottom-floating {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid #EBE7DF;
-  box-shadow: 0 10px 35px -5px rgba(28, 25, 23, 0.12), 0 0 1px rgba(28, 25, 23, 0.1);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #E5E2DC;
 }
 
-/* --- Scrollbar --- */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollbar */
 .scroll-hide::-webkit-scrollbar {
   display: none;
 }
@@ -106,12 +166,12 @@
   height: 6px;
 }
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #F7F5F0;
+  background: #F8F6F2;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #DDD8CE;
+  background: #D1CCC2;
   border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #722F37;
+  background: #191919;
 }

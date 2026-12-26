@@ -60,15 +60,15 @@ export interface QuizQuestion {
 export const WINE_TYPES: WineType[] = ['Red', 'White', 'Rosé', 'Sparkling', 'Natural Red', 'Natural White', 'Pet Nat', 'Orange', 'Sato', 'Sake'];
 
 export const WINE_TYPE_CONFIG: Record<string, { text: string, bg: string, border: string, accent: string, hex: string, activeBg: string, activeText: string }> = {
-  'Red': { text: 'text-[#800020]', bg: 'bg-[#FDF2F4]', border: 'border border-[#F5C2CB]', accent: 'bg-[#800020]', hex: '#800020', activeBg: 'bg-[#722F37]', activeText: 'text-white' },
-  'White': { text: 'text-[#854D0E]', bg: 'bg-[#FEFCE8]', border: 'border border-[#FEF08A]', accent: 'bg-[#CA8A04]', hex: '#CA8A04', activeBg: 'bg-[#854D0E]', activeText: 'text-white' },
-  'Rosé': { text: 'text-[#9D174D]', bg: 'bg-[#FDF2F8]', border: 'border border-[#FBCFE8]', accent: 'bg-[#DB2777]', hex: '#DB2777', activeBg: 'bg-[#9D174D]', activeText: 'text-white' },
-  'Sparkling': { text: 'text-[#0E7490]', bg: 'bg-[#ECFEFF]', border: 'border border-[#A5F3FC]', accent: 'bg-[#0891B2]', hex: '#0891B2', activeBg: 'bg-[#0E7490]', activeText: 'text-white' },
-  'Natural Red': { text: 'text-[#991B1B]', bg: 'bg-[#FEF2F2]', border: 'border border-[#FECACA]', accent: 'bg-[#DC2626]', hex: '#DC2626', activeBg: 'bg-[#991B1B]', activeText: 'text-white' },
-  'Natural White': { text: 'text-[#A16207]', bg: 'bg-[#FEFCE8]', border: 'border border-[#FDE68A]', accent: 'bg-[#D97706]', hex: '#D97706', activeBg: 'bg-[#A16207]', activeText: 'text-white' },
-  'Pet Nat': { text: 'text-[#C2410C]', bg: 'bg-[#FFF7ED]', border: 'border border-[#FED7AA]', accent: 'bg-[#EA580C]', hex: '#EA580C', activeBg: 'bg-[#C2410C]', activeText: 'text-white' },
-  'Orange': { text: 'text-[#B45309]', bg: 'bg-[#FFFBEB]', border: 'border border-[#FDE68A]', accent: 'bg-[#D97706]', hex: '#D97706', activeBg: 'bg-[#B45309]', activeText: 'text-white' },
-  'Sato': { text: 'text-[#15803D]', bg: 'bg-[#F0FDF4]', border: 'border border-[#BBF7D0]', accent: 'bg-[#16A34A]', hex: '#16A34A', activeBg: 'bg-[#15803D]', activeText: 'text-white' },
-  'Sake': { text: 'text-[#6D28D9]', bg: 'bg-[#F5F3FF]', border: 'border border-[#DDD6FE]', accent: 'bg-[#7C3AED]', hex: '#7C3AED', activeBg: 'bg-[#6D28D9]', activeText: 'text-white' },
+  'Red': { text: 'text-[#8F1D2C]', bg: 'bg-[#F8F1F2]', border: 'border border-[#E5CCD0]', accent: 'bg-[#8F1D2C]', hex: '#8F1D2C', activeBg: 'bg-[#8F1D2C]', activeText: 'text-white' },
+  'White': { text: 'text-[#8A711D]', bg: 'bg-[#FAF6E8]', border: 'border border-[#E8DCAC]', accent: 'bg-[#D4B44A]', hex: '#D4B44A', activeBg: 'bg-[#D4B44A]', activeText: 'text-[#191919]' },
+  'Rosé': { text: 'text-[#A04457]', bg: 'bg-[#FBF2F4]', border: 'border border-[#ECCFD6]', accent: 'bg-[#E08C9D]', hex: '#E08C9D', activeBg: 'bg-[#E08C9D]', activeText: 'text-[#191919]' },
+  'Sparkling': { text: 'text-[#2D6E72]', bg: 'bg-[#EEF6F6]', border: 'border border-[#C2DFE0]', accent: 'bg-[#5FA8AC]', hex: '#5FA8AC', activeBg: 'bg-[#5FA8AC]', activeText: 'text-white' },
+  'Natural Red': { text: 'text-[#6D1B2A]', bg: 'bg-[#F5EEF0]', border: 'border border-[#DEC4C9]', accent: 'bg-[#6D1B2A]', hex: '#6D1B2A', activeBg: 'bg-[#6D1B2A]', activeText: 'text-white' },
+  'Natural White': { text: 'text-[#7F6618]', bg: 'bg-[#F9F5E8]', border: 'border border-[#E5D7A4]', accent: 'bg-[#C4A23E]', hex: '#C4A23E', activeBg: 'bg-[#C4A23E]', activeText: 'text-white' },
+  'Pet Nat': { text: 'text-[#A54026]', bg: 'bg-[#FCF2EE]', border: 'border border-[#F0CDBE]', accent: 'bg-[#DF6B4E]', hex: '#DF6B4E', activeBg: 'bg-[#DF6B4E]', activeText: 'text-white' },
+  'Orange': { text: 'text-[#9A4E11]', bg: 'bg-[#FBF3EC]', border: 'border border-[#EDD1B9]', accent: 'bg-[#D97828]', hex: '#D97828', activeBg: 'bg-[#D97828]', activeText: 'text-white' },
+  'Sato': { text: 'text-[#316343]', bg: 'bg-[#EFF5F1]', border: 'border border-[#C3DBCB]', accent: 'bg-[#4F8A64]', hex: '#4F8A64', activeBg: 'bg-[#4F8A64]', activeText: 'text-white' },
+  'Sake': { text: 'text-[#423D78]', bg: 'bg-[#F1F0F7]', border: 'border border-[#CECBDF]', accent: 'bg-[#5C5696]', hex: '#5C5696', activeBg: 'bg-[#5C5696]', activeText: 'text-white' },
 };
 
